@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cendora</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="brand-row">
+      <div class="brand-lockup">
+        <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+        <span class="brand-name">Cendora</span>
+      </div>
+      <button id="themeButton" class="icon-button theme-button" type="button" aria-label="Change theme" title="Theme: System">◐</button>
+    </header>
+
+    <main>
+      <section class="intro" aria-labelledby="pageTitle">
+        <p class="eyebrow">OPEN AUDIO PLAYER</p>
+        <h1 id="pageTitle">Find a sound.<br>Stay a while.</h1>
+        <p class="intro-copy">Search music catalogs and play tracks here.</p>
+      </section>
+
+      <section class="search-section" aria-label="Music search">
+        <form id="searchForm" class="search-form">
+          <label class="sr-only" for="searchInput">Search songs, artists or recordings</label>
+          <div class="search-field-wrap">
+            <span class="search-glyph" aria-hidden="true">⌕</span>
+            <input id="searchInput" name="q" type="search" placeholder="Songs, artists, genres…" autocomplete="off" required>
+            <button id="clearSearch" class="clear-button" type="button" aria-label="Clear search" hidden>×</button>
+          </div>
+          <button id="searchButton" class="primary-button" type="submit">Search</button>
+        </form>
+        <p id="fieldHint" class="field-hint">Audius is ready. Add a Jamendo Client ID under Music sources to search both catalogues.</p>
+        <details class="source-settings">
+          <summary>Music sources</summary>
+          <div class="source-settings-panel">
+            <p><strong>Audius</strong> is ready to use. Cendora only offers tracks that Audius marks as API-streamable and not gated. The Audius Open Music License governs Music Player streaming; creators can disable API streaming.</p>
+            <label for="jamendoClientId">Jamendo Client ID</label>
+            <div class="settings-input-row">
+              <input id="jamendoClientId" type="text" inputmode="text" autocomplete="off" placeholder="Paste your Jamendo Client ID">
+              <button id="saveJamendoButton" class="secondary-button" type="button">Save</button>
+            </div>
+            <p id="jamendoSettingsStatus" class="settings-status" aria-live="polite">Audius works without setup; Jamendo needs your developer Client ID.</p>
+            <a class="settings-link" href="https://devportal.jamendo.com/" target="_blank" rel="noreferrer">Get a Jamendo Client ID ↗</a>
+            <p class="settings-legal">Phase 1 is free and non-commercial. Jamendo results are limited to Creative Commons licences that do not include the NonCommercial restriction. Artist and licence links are shown with each track. No offline downloads or persistent music caching are provided.</p>
+            <p class="settings-legal"><a href="https://audius.org/open-music-license.pdf" target="_blank" rel="noreferrer">Audius Open Music License ↗</a> · <a href="https://devportal.jamendo.com/api_terms_of_use" target="_blank" rel="noreferrer">Jamendo API terms ↗</a></p>
+            <p class="settings-legal">Search terms are sent to the providers you use. Cendora stores preferences and configured provider details locally in Chrome. Read the <a href="privacy-policy.html" target="_blank" rel="noreferrer">Privacy Policy</a>.</p>
+            <div class="settings-separator" aria-hidden="true"></div>
+            <p class="partner-intro"><strong>Apple Music · Phase 3</strong><br>Search the Apple Music catalogue and play through Apple's MusicKit web player. Full catalogue playback requires the listener to authorize an eligible Apple Music subscription.</p>
+            <label for="appleGatewayUrl">Cendora Apple Music gateway URL</label>
+            <input id="appleGatewayUrl" class="full-settings-input" type="url" autocomplete="url" spellcheck="false" placeholder="https://music-gateway.example.com">
+            <label for="appleStorefront">Apple Music storefront</label>
+            <input id="appleStorefront" class="full-settings-input" type="text" maxlength="2" inputmode="text" value="IN" placeholder="IN" aria-describedby="appleStorefrontHint">
+            <p id="appleStorefrontHint" class="settings-status">Use the two-letter Apple Music storefront for your catalogue, for example IN or US.</p>
+            <div class="settings-action-row">
+              <button id="connectAppleButton" class="secondary-button" type="button">Connect / check Apple Music</button>
+              <button id="openApplePlayerButton" class="secondary-button" type="button" disabled>Open player</button>
+            </div>
+            <p id="appleGatewayStatus" class="settings-status" role="status" aria-live="polite">Not connected. Configure Apple Music developer credentials on your HTTPS Cendora gateway first.</p>
+            <p class="settings-legal">Apple Music playback runs in a separate Cendora player tab using Apple's MusicKit on the Web; Apple controls the protected stream and queue. This extension does not extract or redistribute Apple audio. Full songs require the user's eligible Apple Music subscription. Your Apple .p8 private key stays on the gateway server.</p>
+            <p class="settings-legal"><a href="https://developer.apple.com/musickit/" target="_blank" rel="noreferrer">Apple MusicKit ↗</a> · <a href="https://developer.apple.com/help/account/capabilities/create-a-media-identifier-and-private-key/" target="_blank" rel="noreferrer">Create media ID and private key ↗</a></p>
+            <div class="settings-separator" aria-hidden="true"></div>
+            <p class="partner-intro"><strong>Commercial catalogue · Phase 2</strong><br>Connect your Cendora partner gateway. MassiveMusic consumer credentials stay on the server; they are never stored in this extension.</p>
+            <label for="commercialGatewayUrl">Partner gateway URL</label>
+            <input id="commercialGatewayUrl" class="full-settings-input" type="url" autocomplete="url" spellcheck="false" placeholder="https://music-gateway.example.com">
+            <div class="partner-grid">
+              <div>
+                <label for="commercialGatewayToken">Gateway access token</label>
+                <input id="commercialGatewayToken" class="full-settings-input" type="password" autocomplete="off" placeholder="Your gateway token">
+              </div>
+              <div>
+                <label for="commercialCountry">IP-verified listening country</label>
+                <input id="commercialCountry" class="full-settings-input country-input" type="text" maxlength="2" value="Checking…" readonly aria-describedby="commercialCountryHint">
+              </div>
+            </div>
+            <p id="commercialCountryHint" class="settings-status">Detected by the partner gateway using the listener IP. This cannot be manually changed.</p>
+            <button id="connectCommercialButton" class="secondary-button partner-connect" type="button">Connect / check access</button>
+            <p id="commercialGatewayStatus" class="settings-status" role="status" aria-live="polite">Not connected. Commercial playback remains disabled until partner rights and compliance are approved.</p>
+            <p class="settings-legal">Partner access is not a licence by itself. The current gateway template filters for <strong>adsupportedstreaming</strong> but does not include an ad system; confirm in writing that this usage category and your exact free-service model are approved before enabling it. Confirm interactive on-demand playback, territories, format and reporting, and complete compliance testing.</p>
+            <p class="settings-legal">The gateway token is for a private pilot only. Never distribute a shared operator token with a public extension; a public launch needs per-user sign-in and scoped tokens.</p>
+            <p class="settings-legal"><a href="https://docs.massivemusic.com/reference/introduction" target="_blank" rel="noreferrer">MassiveMusic API docs ↗</a> · <a href="https://docs.massivemusic.com/docs/testing-logs" target="_blank" rel="noreferrer">Compliance testing ↗</a></p>
+          </div>
+        </details>
+      </section>
+
+      <section class="listen-section" aria-labelledby="listenHeading">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">YOUR PLAYER</p>
+            <h2 id="listenHeading">Now listening</h2>
+          </div>
+          <span id="playerStatus" class="status-label">READY</span>
+        </div>
+        <div class="player-card">
+          <div class="artwork" id="artwork" aria-hidden="true">
+            <span class="artwork-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+          </div>
+          <div class="track-copy">
+            <p id="nowTitle" class="track-title">Choose something to play</p>
+            <p id="nowArtist" class="track-artist">Your next listen starts with search.</p>
+            <a id="nowLicense" class="license-link" href="https://audius.org/open-music-license.pdf" target="_blank" rel="noreferrer" hidden>View track licence</a>
+            <p id="nowAttribution" class="track-attribution" hidden></p>
+          </div>
+          <div class="player-controls" role="group" aria-label="Playback controls">
+            <button id="previousButton" class="transport-button" type="button" aria-label="Previous track" title="Previous track" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 5v14M19 6 9 12l10 6V6Z" /></svg>
+            </button>
+            <button id="playPauseButton" class="play-button" type="button" aria-label="Play" title="Play" disabled>▶</button>
+            <button id="nextButton" class="transport-button" type="button" aria-label="Next track" title="Next track" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 5v14M5 6l10 6-10 6V6Z" /></svg>
+            </button>
+          </div>
+          <div class="timeline-row">
+            <span id="currentTime" class="time-label">0:00</span>
+            <input id="seekBar" class="range-control seek-control" type="range" min="0" max="1000" value="0" aria-label="Seek" disabled>
+            <span id="duration" class="time-label">0:00</span>
+          </div>
+          <div class="player-bottom-row">
+            <span id="sourceLabel" class="source-label">AUDIO SOURCES</span>
+            <label class="volume-control" title="Volume">
+              <span aria-hidden="true">◖</span>
+              <input id="volumeBar" class="range-control" type="range" min="0" max="1" step="0.01" value="0.8" aria-label="Volume">
+            </label>
+          </div>
+          <p id="playerNotice" class="player-notice" role="status" aria-live="polite" hidden></p>
+        </div>
+        <button id="randomMusicButton" class="random-music-button" type="button" aria-label="Play a random music mix">
+          <span class="random-music-icon" aria-hidden="true">⤨</span>
+          <span class="random-music-copy">
+            <strong>Random music</strong>
+            <small id="randomMusicHint">Play a surprise mix from available music sources</small>
+          </span>
+          <span class="random-music-action" aria-hidden="true">Shuffle ↗</span>
+        </button>
+      </section>
+
+      <section id="queueSection" class="queue-section" aria-labelledby="queueHeading" hidden>
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">YOUR SESSION</p>
+            <h2 id="queueHeading">Up next</h2>
+          </div>
+          <span id="queueCount" class="count-label"></span>
+        </div>
+        <ol id="queueList" class="queue-list" aria-live="polite"></ol>
+      </section>
+
+      <section class="results-section" aria-labelledby="resultsHeading">
+        <div class="section-heading results-heading">
+          <div>
+            <p class="eyebrow">DISCOVER</p>
+            <h2 id="resultsHeading">Search results</h2>
+          </div>
+          <span id="resultCount" class="count-label"></span>
+        </div>
+        <div id="resultsState" class="empty-state" role="status" aria-live="polite">
+          <span class="empty-symbol" aria-hidden="true">♫</span>
+          <p>Search for an artist, song or style to find recordings.</p>
+        </div>
+        <div id="resultsList" class="results-list" aria-live="polite"></div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>Community music · partner catalogue where licensed</span>
+      <nav class="footer-links" aria-label="Information links">
+        <a href="privacy-policy.html" target="_blank" rel="noreferrer">Privacy</a>
+        <a href="https://docs.audius.co/api/" target="_blank" rel="noreferrer">Source docs ↗</a>
+      </nav>
+    </footer>
+  </div>
+  <script src="popup.js" type="module"></script>
+</body>
+</html>

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cendora Privacy Policy</title>
+  <style>
+    :root { color-scheme: light dark; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
+    body { max-width: 760px; margin: 0 auto; padding: 32px 22px 56px; line-height: 1.65; }
+    h1 { line-height: 1.15; }
+    h2 { margin-top: 28px; font-size: 1.15rem; }
+    p, li { color: color-mix(in srgb, CanvasText 86%, Canvas 14%); }
+    a { color: LinkText; }
+    .muted { opacity: .75; font-size: .92rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Cendora Privacy Policy</h1>
+    <p class="muted">Effective date: 9 November 2026 · Version 0.8.0</p>
+    <p>Cendora is a Chrome extension for music discovery and playback. This policy explains what the extension stores and what information is sent to music providers when you use its features.</p>
+
+    <h2>Information stored on your device</h2>
+    <p>Cendora uses Chrome's local extension storage to save settings and support playback. Depending on the features you use, this may include:</p>
+    <ul>
+      <li>Theme preference and playback volume/state.</li>
+      <li>Your current playback queue and related track metadata.</li>
+      <li>A Jamendo Client ID that you choose to enter.</li>
+      <li>An optional Apple Music gateway URL and storefront setting.</li>
+      <li>Optional partner-gateway settings and access tokens, if you configure that inactive integration for an approved private deployment.</li>
+    </ul>
+    <p>This information is stored in your Chrome profile using <code>chrome.storage.local</code>. Cendora does not operate a Cendora account system or synchronise this information to a Cendora-owned server. Treat any gateway access token you enter as sensitive.</p>
+
+    <h2>Information sent to third-party providers</h2>
+    <p>When you search or play music, the extension makes requests to the provider(s) needed for that action:</p>
+    <ul>
+      <li><strong>Audius:</strong> search terms and track identifiers are sent to Audius API/discovery endpoints for search, discovery and playback.</li>
+      <li><strong>Jamendo:</strong> search terms and the Client ID you entered are sent to Jamendo's API; playback requests are made to the audio host returned by Jamendo.</li>
+      <li><strong>Apple Music:</strong> if you configure an Apple Music gateway, search terms and the selected storefront are sent to that gateway. The hosted player uses Apple's MusicKit and Apple's authorization and playback services.</li>
+      <li><strong>Optional partner gateway:</strong> the partner adapter is inactive unless a gateway is configured and reports approved rights and compliance. If used in an approved deployment, catalogue requests and usage reports are sent to that gateway as described by its operator.</li>
+    </ul>
+    <p>Those services may receive standard connection information such as your IP address, user agent, request time and the requested track or search term. Their processing is governed by their own privacy policies and terms, not this policy.</p>
+
+    <h2>Analytics, advertising and browsing activity</h2>
+    <p>This release does not include Cendora analytics, advertising, ad tracking, or code that reads your browsing history or the contents of pages you visit. Search requests are initiated by your use of the music search and playback controls.</p>
+
+    <h2>Sharing and sale</h2>
+    <p>Cendora does not sell personal information. It does not send locally stored settings to a Cendora-operated analytics or advertising service. Information is sent only to the relevant provider or gateway when needed to perform a feature you request, as described above.</p>
+
+    <h2>Retention and deletion</h2>
+    <p>Local settings remain in your Chrome extension storage until you change or clear them, or remove the extension and its stored data through Chrome. Data retained by third-party providers or a gateway is subject to that provider's or operator's retention policy.</p>
+
+    <h2>Children</h2>
+    <p>Cendora is a general-audience music utility and is not designed to collect personal information from children.</p>
+
+    <h2>Changes and contact</h2>
+    <p>This policy may be updated when the extension's features or data practices change. For privacy questions, contact the Cendora developer using the contact details shown on the Chrome Web Store listing.</p>
+  </main>
+</body>
+</html>
