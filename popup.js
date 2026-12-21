@@ -2,6 +2,7 @@ import { searchAudius, getRandomAudiusTracks } from "./providers/audius.js";
 import { searchJamendo, getRandomJamendoTracks } from "./providers/jamendo.js";
 import { checkCommercialGateway, normalizeGatewayUrl, searchCommercialCatalogue } from "./providers/massiveMusic.js";
 import { buildApplePlayerUrl, checkAppleGateway, normalizeAppleGatewayUrl, searchAppleCatalog } from "./providers/appleMusic.js";
+import { fetchOshoCatalogue, OSHO_ARCHIVE_DETAILS_URL } from "./providers/oshoArchive.js";
 
 const $ = (selector) => document.querySelector(selector);
 const searchForm = $("#searchForm");
@@ -12,6 +13,30 @@ const resultsList = $("#resultsList");
 const resultsState = $("#resultsState");
 const resultCount = $("#resultCount");
 const themeButton = $("#themeButton");
+const modeButton = $("#modeButton");
+const musicIntro = $("#musicIntro");
+const searchSection = $(".search-section");
+const resultsSection = $("#resultsSection");
+const listenEyebrow = $("#listenEyebrow");
+const listenHeading = $("#listenHeading");
+const queueEyebrow = $("#queueEyebrow");
+const queueHeading = $("#queueHeading");
+const oshoSection = $("#oshoSection");
+const oshoRightsConfirm = $("#oshoRightsConfirm");
+const oshoSaveRightsButton = $("#oshoSaveRightsButton");
+const oshoRightsStatus = $("#oshoRightsStatus");
+const oshoLanguagePanel = $("#oshoLanguagePanel");
+const oshoSeriesPanel = $("#oshoSeriesPanel");
+const oshoDiscoursesPanel = $("#oshoDiscoursesPanel");
+const oshoSeriesList = $("#oshoSeriesList");
+const oshoDiscourseList = $("#oshoDiscourseList");
+const oshoToggleDiscourseListButton = $("#oshoToggleDiscourseListButton");
+const oshoDiscourseListToggleLabel = $("#oshoDiscourseListToggleLabel");
+const oshoCatalogueStatus = $("#oshoCatalogueStatus");
+const oshoFilterInput = $("#oshoFilterInput");
+const oshoRefreshButton = $("#oshoRefreshButton");
+const oshoChangeLanguageButton = $("#oshoChangeLanguageButton");
+const oshoBackToSeriesButton = $("#oshoBackToSeriesButton");
 const playPauseButton = $("#playPauseButton");
 const previousButton = $("#previousButton");
 const nextButton = $("#nextButton");
@@ -53,6 +78,17 @@ let appleGatewayUrl = "";
 let appleStorefront = "in";
 let appleEnabled = false;
 let currentQueueState = { items: [], index: -1, status: "ready" };
+let activeExperience = "music";
+let oshoLanguage = "";
+let oshoSeries = [];
+let selectedOshoSeries = null;
+let selectedOshoSeriesId = "";
+let oshoListeningHistory = {};
+let oshoDiscourseListCollapsed = false;
+let oshoRightsConfirmed = false;
+let oshoCatalogueController = null;
+let startingOshoPlayback = false;
+const OSHO_CATALOGUE_TTL_MS = 12 * 60 * 60 * 1000;
 
 function setResultsMessage(message, symbol = "♫") {
   resultsList.replaceChildren();
@@ -143,11 +179,13 @@ function renderPlayer(state) {
     }
   }
   $("#nowTitle").textContent = track ? `${track.title || "Untitled track"}${track.explicitContent ? " (Explicit)" : ""}` : "Choose something to play";
-  $("#nowArtist").textContent = track
-    ? `${track.artist || "Unknown artist"} · ${track.providerLabel || track.provider || "Audio"}`
-    : "Your next listen starts with search.";
+  $("#nowArtist").textContent = track?.provider === "osho"
+    ? `Osho · ${track.language || "English"} · ${track.seriesTitle || "Discourses"}`
+    : track
+      ? `${track.artist || "Unknown artist"} · ${track.providerLabel || track.provider || "Audio"}`
+      : activeExperience === "osho" ? "Choose a discourse to begin listening." : "Your next listen starts with search.";
   const licenceAnchor = $("#nowLicense");
-  if (track?.licenceUrl) {
+  if (track?.provider !== "osho" && track?.licenceUrl) {
     licenceAnchor.href = track.licenceUrl;
     licenceAnchor.textContent = track.licenceLabel || "View track licence";
     licenceAnchor.hidden = false;
@@ -155,10 +193,10 @@ function renderPlayer(state) {
     licenceAnchor.hidden = true;
   }
   const attribution = $("#nowAttribution");
-  attribution.textContent = track?.copyrightNotice || (track?.creatorLicense ? `Track licence metadata: ${track.creatorLicense}` : "");
+  attribution.textContent = track?.provider === "osho" ? "" : (track?.copyrightNotice || (track?.creatorLicense ? `Track licence metadata: ${track.creatorLicense}` : ""));
   attribution.hidden = !attribution.textContent;
 
-  $("#sourceLabel").textContent = track?.provider ? String(track.provider).toUpperCase() : "AUDIO SOURCES";
+  $("#sourceLabel").textContent = track?.provider === "osho" ? "OSHO DISCOURSES" : track?.provider ? String(track.provider).toUpperCase() : "AUDIO SOURCES";
   playPauseButton.disabled = !track;
   playPauseButton.textContent = currentState.playing ? "Ⅱ" : "▶";
   playPauseButton.setAttribute("aria-label", currentState.playing ? "Pause" : "Play");
@@ -176,20 +214,78 @@ function renderPlayer(state) {
   updateTransportButtons();
 }
 
+function isCompletedOshoDiscourse(id) {
+  return Boolean(oshoListeningHistory?.[String(id)]?.completed);
+}
+
+function setOshoDiscourseListCollapsed(collapsed, persist = true) {
+  oshoDiscourseListCollapsed = Boolean(collapsed);
+  oshoDiscourseList.hidden = oshoDiscourseListCollapsed;
+  oshoToggleDiscourseListButton.hidden = !selectedOshoSeries;
+  oshoToggleDiscourseListButton.setAttribute("aria-expanded", String(!oshoDiscourseListCollapsed));
+  oshoDiscourseListToggleLabel.textContent = oshoDiscourseListCollapsed
+    ? "Select another discourse"
+    : "Hide discourse list";
+  if (persist) {
+    chrome.storage.local.set({ oshoDiscourseListCollapsed }).catch((error) => {
+      console.warn("Could not save the Osho discourse-list view preference:", error);
+    });
+  }
+}
+
 function renderQueue(state) {
   currentQueueState = state && typeof state === "object" ? state : { items: [], index: -1, status: "ready" };
   const items = Array.isArray(currentQueueState.items) ? currentQueueState.items : [];
   const index = Number.isInteger(currentQueueState.index) ? currentQueueState.index : -1;
+  const oshoQueue = activeExperience === "osho" && items.length > 0 && items.every((item) => item.provider === "osho");
   const upcoming = items.slice(Math.max(0, index + 1));
+  const displayed = oshoQueue ? items : upcoming;
 
   queueList.replaceChildren();
-  queueSection.hidden = items.length === 0;
-  queueCount.textContent = upcoming.length
-    ? `${upcoming.length} UP NEXT`
-    : state?.status === "complete" ? "COMPLETE" : "NO UPCOMING TRACKS";
+  queueSection.hidden = displayed.length === 0;
+  queueEyebrow.textContent = oshoQueue ? "YOUR DISCOURSES" : "YOUR SESSION";
+  queueHeading.textContent = oshoQueue ? "Discourse queue" : "Up next";
+  queueCount.textContent = oshoQueue
+    ? `${items.length} PART${items.length === 1 ? "" : "S"}`
+    : upcoming.length ? `${upcoming.length} UP NEXT`
+      : state?.status === "complete" ? "COMPLETE" : "NO UPCOMING TRACKS";
 
   updateTransportButtons();
-  if (!items.length) return;
+  if (!displayed.length) return;
+
+  if (oshoQueue) {
+    items.forEach((item, itemIndex) => {
+      const row = document.createElement("li");
+      row.className = `queue-row osho-queue-row${itemIndex === index ? " is-current" : ""}`;
+      const jump = document.createElement("button");
+      jump.type = "button";
+      jump.className = "queue-jump";
+      jump.disabled = !oshoRightsConfirmed || startingOshoPlayback;
+      jump.title = oshoRightsConfirmed ? `Play ${item.title}` : "Written streaming authorization is required before playback";
+      const number = document.createElement("span");
+      number.className = "queue-number";
+      number.textContent = String(itemIndex + 1).padStart(2, "0");
+      const copy = document.createElement("span");
+      copy.className = "queue-copy";
+      const title = document.createElement("span");
+      title.className = "queue-title";
+      title.textContent = item.title || "Untitled discourse";
+      const artist = document.createElement("span");
+      artist.className = "queue-artist";
+      artist.textContent = itemIndex === index ? "NOW PLAYING" : item.seriesTitle || "Osho discourse";
+      copy.append(title, artist);
+      const mark = document.createElement("span");
+      mark.className = `osho-listen-mark${isCompletedOshoDiscourse(item.id) ? " is-complete" : ""}`;
+      mark.textContent = isCompletedOshoDiscourse(item.id) ? "✓" : itemIndex === index ? "▶" : "";
+      mark.setAttribute("aria-label", isCompletedOshoDiscourse(item.id) ? "Listened" : itemIndex === index ? "Currently playing" : "Not yet listened");
+      jump.append(number, copy, mark);
+      jump.addEventListener("click", () => playOshoQueueIndex(itemIndex));
+      row.append(jump);
+      queueList.append(row);
+    });
+    return;
+  }
+
   if (!upcoming.length) {
     const empty = document.createElement("li");
     empty.className = "queue-empty";
@@ -216,6 +312,326 @@ function renderQueue(state) {
     row.append(number, copy);
     queueList.append(row);
   });
+}
+
+function renderOshoRightsStatus() {
+  oshoRightsConfirm.checked = oshoRightsConfirmed;
+  oshoRightsStatus.textContent = oshoRightsConfirmed
+    ? "Authorization attested on this browser. Cendora cannot verify the document; keep the written permission and follow its scope."
+    : "Catalogue browsing is available. Playback remains locked until you confirm that written authorization is held.";
+  oshoRightsStatus.dataset.state = oshoRightsConfirmed ? "info" : "warning";
+  oshoSaveRightsButton.textContent = oshoRightsConfirmed ? "Remove playback authorization" : "Confirm authorization";
+}
+
+function applyExperienceView() {
+  const isOsho = activeExperience === "osho";
+  musicIntro.hidden = isOsho;
+  searchSection.hidden = isOsho;
+  resultsSection.hidden = isOsho;
+  oshoSection.hidden = !isOsho;
+  randomMusicButton.hidden = isOsho;
+  modeButton.textContent = isOsho ? "Music" : "Osho";
+  modeButton.title = isOsho ? "Return to the music player" : "Open Osho discourse library";
+  modeButton.setAttribute("aria-pressed", String(isOsho));
+  listenEyebrow.textContent = isOsho ? "OSHO PLAYER" : "YOUR PLAYER";
+  listenHeading.textContent = "Now listening";
+  $("#footerLabel").textContent = isOsho
+    ? "Osho discourse library · progress stored locally"
+    : "Community music · partner catalogue where licensed";
+  $("#footerLink").href = isOsho ? OSHO_ARCHIVE_DETAILS_URL : "https://docs.audius.co/api/";
+  $("#footerLink").textContent = isOsho ? "Internet Archive source ↗" : "Source documentation ↗";
+  if (isOsho) {
+    queueEyebrow.textContent = "YOUR DISCOURSES";
+    queueHeading.textContent = "Discourse queue";
+  } else {
+    queueEyebrow.textContent = "YOUR SESSION";
+    queueHeading.textContent = "Up next";
+  }
+  renderQueue(currentQueueState);
+}
+
+async function switchExperience(mode) {
+  const nextMode = mode === "osho" ? "osho" : "music";
+  if (nextMode === activeExperience) return;
+  modeButton.disabled = true;
+  try {
+    const response = await sendPlayerCommand("CLEAR_QUEUE");
+    if (response.state) renderPlayer(response.state);
+    if (response.queue) renderQueue(response.queue);
+  } catch (error) {
+    setPlayerNotice(error?.message || "Could not stop the previous listening session.", true);
+    return;
+  } finally {
+    modeButton.disabled = false;
+  }
+  activeExperience = nextMode;
+  if (activeExperience === "music" && oshoCatalogueController) oshoCatalogueController.abort();
+  await chrome.storage.local.set({ activeExperience });
+  applyExperienceView();
+  setPlayerNotice("");
+  if (activeExperience === "osho") {
+    if (oshoLanguage) await loadOshoLanguage(oshoLanguage);
+  }
+}
+
+function renderOshoSeries() {
+  oshoSeriesList.replaceChildren();
+  const query = oshoFilterInput.value.trim().toLocaleLowerCase();
+  const matches = oshoSeries.filter((series) => !query || series.title.toLocaleLowerCase().includes(query));
+  if (!matches.length) {
+    const empty = document.createElement("p");
+    empty.className = "osho-empty-note";
+    empty.textContent = oshoSeries.length ? "No series match your search." : "Choose a language to load discourse series.";
+    oshoSeriesList.append(empty);
+    return;
+  }
+  matches.forEach((series) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "osho-series-row";
+    const copy = document.createElement("span");
+    copy.className = "osho-row-copy";
+    const title = document.createElement("strong");
+    title.textContent = series.title;
+    const detail = document.createElement("small");
+    const listened = series.discourses.filter((track) => isCompletedOshoDiscourse(track.id)).length;
+    detail.textContent = `${series.discourses.length} discourse${series.discourses.length === 1 ? "" : "s"} · ${listened} listened`;
+    const arrow = document.createElement("span");
+    arrow.className = "osho-row-arrow";
+    arrow.textContent = "→";
+    copy.append(title, detail);
+    button.append(copy, arrow);
+    button.addEventListener("click", () => selectOshoSeries(series));
+    oshoSeriesList.append(button);
+  });
+}
+
+function renderOshoDiscourses() {
+  oshoDiscourseList.replaceChildren();
+  if (!selectedOshoSeries) return;
+  const query = oshoFilterInput.value.trim().toLocaleLowerCase();
+  const matches = selectedOshoSeries.discourses.filter((track) => !query || track.title.toLocaleLowerCase().includes(query));
+  matches.forEach((track) => {
+    const row = document.createElement("div");
+    row.className = "osho-discourse-row";
+    const number = document.createElement("span");
+    number.className = "osho-discourse-number";
+    number.textContent = String(track.discourseNumber || selectedOshoSeries.discourses.indexOf(track) + 1).padStart(2, "0");
+    const copy = document.createElement("span");
+    copy.className = "osho-row-copy";
+    const title = document.createElement("strong");
+    title.textContent = track.title;
+    const history = oshoListeningHistory[track.id];
+    const detail = document.createElement("small");
+    detail.textContent = history?.completed
+      ? "Listened"
+      : history?.listenedSeconds > 0 ? `In progress · ${formatTime(history.currentTime || 0)}` : "Not listened yet";
+    copy.append(title, detail);
+    const mark = document.createElement("span");
+    mark.className = `osho-listen-mark${history?.completed ? " is-complete" : ""}`;
+    mark.textContent = history?.completed ? "✓" : "";
+    mark.setAttribute("aria-label", history?.completed ? "Listened" : "Not yet listened");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "osho-listen-button";
+    button.textContent = oshoRightsConfirmed ? "Listen" : "Locked";
+    button.disabled = !oshoRightsConfirmed || startingOshoPlayback;
+    button.title = oshoRightsConfirmed ? "Play this discourse and queue the rest of the series" : "Written streaming authorization is required";
+    button.addEventListener("click", () => startOshoDiscourse(track));
+    row.append(number, copy, mark, button);
+    oshoDiscourseList.append(row);
+  });
+  if (!matches.length) {
+    const empty = document.createElement("p");
+    empty.className = "osho-empty-note";
+    empty.textContent = "No discourses match your search.";
+    oshoDiscourseList.append(empty);
+  }
+}
+
+function showOshoSeriesDiscourses(series, { resetList = true } = {}) {
+  selectedOshoSeries = series;
+  selectedOshoSeriesId = series.id;
+  if (resetList) setOshoDiscourseListCollapsed(false);
+  oshoSeriesPanel.hidden = true;
+  oshoDiscoursesPanel.hidden = false;
+  $("#oshoDiscoursesLanguage").textContent = `${series.language.toUpperCase()} SERIES`;
+  $("#oshoDiscoursesHeading").textContent = series.title;
+  $("#oshoDiscoursesMeta").textContent = `${series.discourses.length} PARTS`;
+  oshoFilterInput.value = "";
+  renderOshoDiscourses();
+}
+
+function selectOshoSeries(series) {
+  showOshoSeriesDiscourses(series, { resetList: true });
+  chrome.storage.local.set({ oshoSelectedSeriesId: series.id }).catch((error) => {
+    console.warn("Could not save the selected Osho series:", error);
+  });
+}
+
+function restoreOshoSeriesSelection() {
+  const currentOshoTrackId = currentState.track?.provider === "osho" ? currentState.track.id : "";
+  const queuedOshoTrackId = currentQueueState?.items?.[currentQueueState.index]?.provider === "osho"
+    ? currentQueueState.items[currentQueueState.index].id
+    : "";
+  const trackId = currentOshoTrackId || queuedOshoTrackId;
+  const series = oshoSeries.find((item) => item.id === selectedOshoSeriesId)
+    || (trackId ? oshoSeries.find((item) => item.discourses.some((track) => track.id === trackId)) : null);
+  if (!series) return;
+
+  showOshoSeriesDiscourses(series, { resetList: false });
+  setOshoDiscourseListCollapsed(oshoDiscourseListCollapsed, false);
+  if (selectedOshoSeriesId !== series.id) {
+    chrome.storage.local.set({ oshoSelectedSeriesId: series.id }).catch((error) => {
+      console.warn("Could not restore the selected Osho series:", error);
+    });
+  }
+}
+
+async function loadOshoLanguage(language, forceRefresh = false) {
+  const languageName = language === "Hindi" ? "Hindi" : "English";
+  if (oshoLanguage && oshoLanguage !== languageName) {
+    selectedOshoSeriesId = "";
+    chrome.storage.local.set({ oshoSelectedSeriesId: "", oshoDiscourseListCollapsed: false }).catch(() => {});
+    oshoDiscourseListCollapsed = false;
+  }
+  oshoLanguage = languageName;
+  void chrome.storage.local.set({ oshoLanguage: languageName }).catch(() => {});
+  selectedOshoSeries = null;
+  oshoSeries = [];
+  oshoLanguagePanel.hidden = true;
+  oshoSeriesPanel.hidden = false;
+  oshoDiscoursesPanel.hidden = true;
+  $("#oshoLanguageEyebrow").textContent = `${languageName.toUpperCase()} DISCOURSES`;
+  oshoFilterInput.value = "";
+  oshoCatalogueStatus.textContent = `Loading the ${languageName} discourse catalogue…`;
+  oshoSeriesList.replaceChildren();
+  oshoRefreshButton.disabled = true;
+  if (oshoCatalogueController) oshoCatalogueController.abort();
+  oshoCatalogueController = new AbortController();
+  const signal = oshoCatalogueController.signal;
+  const cacheKey = `oshoCatalogue${languageName}`;
+  let staleCache = null;
+  let staleFetchedAt = 0;
+  try {
+    const saved = await chrome.storage.local.get([cacheKey, `${cacheKey}FetchedAt`]);
+    if (signal.aborted || oshoLanguage !== languageName) return;
+    const cached = saved[cacheKey];
+    const fetchedAt = Number(saved[`${cacheKey}FetchedAt`]) || 0;
+    if (Array.isArray(cached)) {
+      staleCache = cached;
+      staleFetchedAt = fetchedAt;
+    }
+    if (!forceRefresh && Array.isArray(cached) && Date.now() - fetchedAt < OSHO_CATALOGUE_TTL_MS) {
+      oshoSeries = cached;
+      renderOshoSeries();
+      restoreOshoSeriesSelection();
+      const discourseCount = oshoSeries.reduce((sum, series) => sum + (Array.isArray(series.discourses) ? series.discourses.length : 0), 0);
+      oshoCatalogueStatus.textContent = `${oshoSeries.length} ${languageName} series · ${discourseCount} discourses · cached on this browser.`;
+      return;
+    }
+
+    const catalogue = await fetchOshoCatalogue(languageName, { signal });
+    if (signal.aborted || oshoLanguage !== languageName) return;
+    oshoSeries = catalogue;
+    try {
+      await chrome.storage.local.set({ [cacheKey]: catalogue, [`${cacheKey}FetchedAt`]: Date.now() });
+    } catch (storageError) {
+      console.warn("Could not cache the Osho catalogue; it will be fetched again next time:", storageError);
+    }
+    renderOshoSeries();
+    restoreOshoSeriesSelection();
+    const discourseCount = oshoSeries.reduce((sum, series) => sum + series.discourses.length, 0);
+    oshoCatalogueStatus.textContent = `${oshoSeries.length} ${languageName} series · ${discourseCount} discourses.`;
+  } catch (error) {
+    if (error?.name === "AbortError" || signal.aborted) return;
+    if (staleCache) {
+      oshoSeries = staleCache;
+      renderOshoSeries();
+      restoreOshoSeriesSelection();
+      const discourseCount = oshoSeries.reduce((sum, series) => sum + (Array.isArray(series.discourses) ? series.discourses.length : 0), 0);
+      const age = staleFetchedAt ? ` Last updated ${new Date(staleFetchedAt).toLocaleDateString()}.` : "";
+      oshoCatalogueStatus.textContent = `Could not refresh the catalogue; showing the saved ${languageName} list (${discourseCount} discourses).${age}`;
+    } else {
+      oshoCatalogueStatus.textContent = error?.message || "Could not load the discourse catalogue.";
+      const openArchive = document.createElement("a");
+      openArchive.href = OSHO_ARCHIVE_DETAILS_URL;
+      openArchive.target = "_blank";
+      openArchive.rel = "noreferrer";
+      openArchive.className = "osho-archive-link";
+      openArchive.textContent = "Open source collection on Internet Archive ↗";
+      oshoCatalogueStatus.append(document.createTextNode(" "), openArchive);
+      renderOshoSeries();
+    }
+  } finally {
+    if (!signal.aborted && oshoLanguage === languageName) oshoRefreshButton.disabled = false;
+  }
+}
+
+async function startOshoDiscourse(track) {
+  if (!oshoRightsConfirmed) {
+    setPlayerNotice("Playback is locked until written streaming authorization from the relevant rights holder is held and confirmed.", true);
+    oshoRightsConfirm.focus();
+    return;
+  }
+  if (!selectedOshoSeries || startingOshoPlayback) return;
+  const index = selectedOshoSeries.discourses.findIndex((item) => item.id === track.id);
+  if (index < 0) return;
+  startingOshoPlayback = true;
+  renderOshoDiscourses();
+  renderQueue(currentQueueState);
+  setPlayerNotice(`Preparing “${track.title}” and the remaining parts of “${selectedOshoSeries.title}”…`);
+  try {
+    const response = await sendPlayerCommand("PLAY_QUEUE", { items: selectedOshoSeries.discourses, startIndex: index });
+    if (response.state) renderPlayer(response.state);
+    if (response.queue) renderQueue(response.queue);
+    setOshoDiscourseListCollapsed(true);
+    const nowPlaying = response.track?.title || track.title;
+    setPlayerNotice(`Playing “${nowPlaying}”. The discourse list is tucked away; use “Select another discourse” to reopen it. All ${selectedOshoSeries.discourses.length} parts remain in the queue.`);
+  } catch (error) {
+    setPlayerNotice(error?.message || "Could not start this discourse.", true);
+  } finally {
+    startingOshoPlayback = false;
+    renderOshoDiscourses();
+    renderQueue(currentQueueState);
+  }
+}
+
+async function playOshoQueueIndex(index) {
+  if (!oshoRightsConfirmed || startingOshoPlayback) return;
+  startingOshoPlayback = true;
+  renderQueue(currentQueueState);
+  try {
+    const response = await sendPlayerCommand("PLAY_QUEUE_INDEX", { index });
+    if (response.state) renderPlayer(response.state);
+    if (response.queue) renderQueue(response.queue);
+    setOshoDiscourseListCollapsed(true);
+    setPlayerNotice(`Playing “${response.track?.title || "selected discourse"}” from the queue.`);
+  } catch (error) {
+    setPlayerNotice(error?.message || "Could not jump to that discourse.", true);
+  } finally {
+    startingOshoPlayback = false;
+    renderQueue(currentQueueState);
+  }
+}
+
+async function saveOshoRightsAttestation() {
+  oshoRightsConfirmed = Boolean(oshoRightsConfirm.checked);
+  await chrome.storage.local.set({
+    oshoRightsConfirmed,
+    oshoRightsConfirmedAt: oshoRightsConfirmed ? new Date().toISOString() : ""
+  });
+  renderOshoRightsStatus();
+  renderOshoDiscourses();
+  renderQueue(currentQueueState);
+  if (!oshoRightsConfirmed && currentState.track?.provider === "osho") {
+    const stopped = await sendPlayerCommand("CLEAR_QUEUE");
+    if (stopped.state) renderPlayer(stopped.state);
+    if (stopped.queue) renderQueue(stopped.queue);
+  }
+  setPlayerNotice(oshoRightsConfirmed
+    ? "Authorization attestation saved. Playback is unlocked on this browser; this confirmation does not grant rights."
+    : "Osho playback authorization removed. Playback stopped and listening history is kept.", !oshoRightsConfirmed);
 }
 
 async function sendPlayerCommand(command, payload = {}) {
@@ -639,7 +1055,7 @@ async function runSearch(query) {
     }
 
     // Reserve equal space for each catalogue so Audius results cannot crowd
-    // Jamendo out of the popup when both providers return a full page.
+    // Jamendo out of the side panel when both providers return a full page.
     searchResults = [
       ...providerResults.audius.slice(0, 12),
       ...providerResults.jamendo.slice(0, 12),
@@ -688,6 +1104,47 @@ themeButton.addEventListener("click", async () => {
   const next = themeMode === "system" ? "light" : themeMode === "light" ? "dark" : "system";
   applyTheme(next);
   await chrome.storage.local.set({ themeMode: next });
+});
+modeButton.addEventListener("click", () => {
+  void switchExperience(activeExperience === "osho" ? "music" : "osho");
+});
+oshoSaveRightsButton.addEventListener("click", () => {
+  void saveOshoRightsAttestation().catch((error) => setPlayerNotice(error?.message || "Could not save the authorization setting.", true));
+});
+document.querySelectorAll("[data-osho-language]").forEach((button) => {
+  button.addEventListener("click", () => loadOshoLanguage(button.dataset.oshoLanguage));
+});
+oshoChangeLanguageButton.addEventListener("click", () => {
+  selectedOshoSeries = null;
+  selectedOshoSeriesId = "";
+  chrome.storage.local.set({ oshoSelectedSeriesId: "", oshoDiscourseListCollapsed: false }).catch(() => {});
+  setOshoDiscourseListCollapsed(false);
+  oshoSeriesPanel.hidden = true;
+  oshoDiscoursesPanel.hidden = true;
+  oshoLanguagePanel.hidden = false;
+});
+oshoBackToSeriesButton.addEventListener("click", () => {
+  selectedOshoSeries = null;
+  selectedOshoSeriesId = "";
+  chrome.storage.local.set({ oshoSelectedSeriesId: "", oshoDiscourseListCollapsed: false }).catch(() => {});
+  setOshoDiscourseListCollapsed(false);
+  oshoDiscoursesPanel.hidden = true;
+  oshoSeriesPanel.hidden = false;
+  oshoFilterInput.value = "";
+  renderOshoSeries();
+});
+oshoToggleDiscourseListButton.addEventListener("click", () => {
+  setOshoDiscourseListCollapsed(!oshoDiscourseListCollapsed);
+  if (!oshoDiscourseListCollapsed) {
+    oshoDiscourseList.scrollIntoView({ block: "nearest" });
+  }
+});
+oshoFilterInput.addEventListener("input", () => {
+  if (selectedOshoSeries && !oshoDiscoursesPanel.hidden) renderOshoDiscourses();
+  else renderOshoSeries();
+});
+oshoRefreshButton.addEventListener("click", () => {
+  if (oshoLanguage) void loadOshoLanguage(oshoLanguage, true);
 });
 saveJamendoButton.addEventListener("click", async () => {
   const clientId = jamendoClientIdInput.value.trim();
@@ -769,6 +1226,23 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
     setPlayerNotice(changes.playerError.newValue, true);
     chrome.storage.local.remove("playerError").catch(() => {});
   }
+  if (changes.oshoListeningHistory?.newValue) {
+    oshoListeningHistory = changes.oshoListeningHistory.newValue && typeof changes.oshoListeningHistory.newValue === "object"
+      ? changes.oshoListeningHistory.newValue : {};
+    renderOshoSeries();
+    renderOshoDiscourses();
+    renderQueue(currentQueueState);
+  }
+  if (changes.oshoRightsConfirmed) {
+    oshoRightsConfirmed = changes.oshoRightsConfirmed.newValue === true;
+    renderOshoRightsStatus();
+    renderOshoDiscourses();
+    renderQueue(currentQueueState);
+  }
+  if (changes.activeExperience?.newValue && changes.activeExperience.newValue !== activeExperience) {
+    activeExperience = changes.activeExperience.newValue === "osho" ? "osho" : "music";
+    applyExperienceView();
+  }
   if (changes.themeMode?.newValue) applyTheme(changes.themeMode.newValue);
   if (changes.jamendoClientId) {
     jamendoClientId = String(changes.jamendoClientId.newValue || "").trim();
@@ -795,7 +1269,7 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
   }
 });
 
-const stored = await chrome.storage.local.get(["themeMode", "playerState", "queueState", "playerError", "jamendoClientId", "commercialGatewayUrl", "commercialGatewayToken", "commercialCountry", "appleGatewayUrl", "appleStorefront"]);
+const stored = await chrome.storage.local.get(["themeMode", "playerState", "queueState", "playerError", "jamendoClientId", "commercialGatewayUrl", "commercialGatewayToken", "commercialCountry", "appleGatewayUrl", "appleStorefront", "activeExperience", "oshoLanguage", "oshoRightsConfirmed", "oshoListeningHistory", "oshoDiscourseListCollapsed", "oshoSelectedSeriesId"]);
 jamendoClientId = String(stored.jamendoClientId || "").trim();
 jamendoClientIdInput.value = jamendoClientId;
 commercialGatewayUrl = String(stored.commercialGatewayUrl || "").trim();
@@ -810,8 +1284,20 @@ appleGatewayUrlInput.value = appleGatewayUrl;
 appleStorefrontInput.value = appleStorefront.toUpperCase();
 updateSourceHint();
 applyTheme(stored.themeMode || "system");
+activeExperience = stored.activeExperience === "osho" ? "osho" : "music";
+oshoLanguage = stored.oshoLanguage === "Hindi" ? "Hindi" : stored.oshoLanguage === "English" ? "English" : "";
+selectedOshoSeriesId = String(stored.oshoSelectedSeriesId || "");
+oshoRightsConfirmed = stored.oshoRightsConfirmed === true;
+oshoListeningHistory = stored.oshoListeningHistory && typeof stored.oshoListeningHistory === "object" ? stored.oshoListeningHistory : {};
+oshoDiscourseListCollapsed = typeof stored.oshoDiscourseListCollapsed === "boolean"
+  ? stored.oshoDiscourseListCollapsed
+  : stored.playerState?.track?.provider === "osho";
+setOshoDiscourseListCollapsed(oshoDiscourseListCollapsed, false);
+renderOshoRightsStatus();
 renderPlayer(stored.playerState || currentState);
 renderQueue(stored.queueState || { items: [] });
+applyExperienceView();
 if (stored.playerError) setPlayerNotice(stored.playerError, true);
 void restoreCommercialConnection();
 void restoreAppleGateway();
+if (activeExperience === "osho" && oshoLanguage) void loadOshoLanguage(oshoLanguage);

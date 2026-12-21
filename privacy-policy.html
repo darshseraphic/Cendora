@@ -17,8 +17,8 @@
 <body>
   <main>
     <h1>Cendora Privacy Policy</h1>
-    <p class="muted">Effective date: 9 November 2026 · Version 0.8.0</p>
-    <p>Cendora is a Chrome extension for music discovery and playback. This policy explains what the extension stores and what information is sent to music providers when you use its features.</p>
+    <p class="muted">Effective date: 21 December 2026 · Version 0.8.2</p>
+    <p>Cendora is a Chrome extension for music discovery, playback, and Osho discourse browsing. This policy explains what the extension stores and what information is sent to third-party providers when you use its features.</p>
 
     <h2>Information stored on your device</h2>
     <p>Cendora uses Chrome's local extension storage to save settings and support playback. Depending on the features you use, this may include:</p>
@@ -28,8 +28,9 @@
       <li>A Jamendo Client ID that you choose to enter.</li>
       <li>An optional Apple Music gateway URL and storefront setting.</li>
       <li>Optional partner-gateway settings and access tokens, if you configure that inactive integration for an approved private deployment.</li>
+      <li>Osho catalogue cache, selected language/series, listening-progress history, and your local playback-authorization attestation.</li>
     </ul>
-    <p>This information is stored in your Chrome profile using <code>chrome.storage.local</code>. Cendora does not operate a Cendora account system or synchronise this information to a Cendora-owned server. Treat any gateway access token you enter as sensitive.</p>
+    <p>This information is stored in your Chrome profile using <code>chrome.storage.local</code>. Osho listening history and authorization attestations are not uploaded to a Cendora server. Cendora does not operate a Cendora account system or synchronise this information to a Cendora-owned server. Treat any gateway access token you enter as sensitive.</p>
 
     <h2>Information sent to third-party providers</h2>
     <p>When you search or play music, the extension makes requests to the provider(s) needed for that action:</p>
@@ -38,6 +39,7 @@
       <li><strong>Jamendo:</strong> search terms and the Client ID you entered are sent to Jamendo's API; playback requests are made to the audio host returned by Jamendo.</li>
       <li><strong>Apple Music:</strong> if you configure an Apple Music gateway, search terms and the selected storefront are sent to that gateway. The hosted player uses Apple's MusicKit and Apple's authorization and playback services.</li>
       <li><strong>Optional partner gateway:</strong> the partner adapter is inactive unless a gateway is configured and reports approved rights and compliance. If used in an approved deployment, catalogue requests and usage reports are sent to that gateway as described by its operator.</li>
+      <li><strong>Osho / Internet Archive:</strong> when you browse the Osho library, catalogue metadata requests are sent to Internet Archive. When you use Osho playback, the selected MP3 stream is requested from Internet Archive. Internet Archive may receive standard connection information such as your IP address, browser user agent, and request time.</li>
     </ul>
     <p>Those services may receive standard connection information such as your IP address, user agent, request time and the requested track or search term. Their processing is governed by their own privacy policies and terms, not this policy.</p>
 

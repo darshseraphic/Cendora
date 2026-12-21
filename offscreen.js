@@ -23,8 +23,10 @@ let currentTrack = null;
 let queueItems = [];
 let queueIndex = -1;
 let queueRevision = 0;
+let queueGeneration = 0;
 let advancing = false;
 let transitionPromise = null;
+let queueIndexSelectionPromise = null;
 let changingTrack = false;
 let lastPersistedAt = 0;
 let lastPlaybackNotice = "";
@@ -33,6 +35,8 @@ let lastKnownDuration = 0;
 let commercialUsage = null;
 let commercialLogFlushPromise = null;
 let partnerLogMutationPromise = Promise.resolve();
+let oshoSession = null;
+let oshoHistoryMutationPromise = Promise.resolve();
 audio.volume = 0.8;
 
 function trackForUi(track) {
@@ -44,7 +48,7 @@ function trackForUi(track) {
 
 function currentState() {
   return {
-    // Do not expose single-use partner stream URLs through popup responses or
+    // Do not expose single-use partner stream URLs through side-panel responses or
     // extension storage. The offscreen document retains the URL in memory only.
     track: trackForUi(currentTrack),
     playing: !audio.paused && !audio.ended,
@@ -75,6 +79,11 @@ function queueSnapshot(status) {
       permalink: item.permalink || "",
       artworkUrl: item.artworkUrl || "",
       streamUrl: item.provider === "massivemusic" ? "" : (item.streamUrl || ""),
+      archivePath: item.archivePath || "",
+      language: item.language || "",
+      seriesTitle: item.seriesTitle || "",
+      discourseNumber: Number(item.discourseNumber) || 0,
+      archiveDirectoryUrl: item.archiveDirectoryUrl || "",
       duration: Number(item.duration) || 0,
       explicitContent: Boolean(item.explicitContent),
       playable: Boolean(item.playable)
@@ -92,7 +101,7 @@ async function restorePlaybackState() {
 
   if (Array.isArray(savedQueue.items)) {
     queueItems = savedQueue.items
-      .filter((item) => item?.id && ["audius", "jamendo", "massivemusic"].includes(item.provider))
+      .filter((item) => item?.id && ["audius", "jamendo", "massivemusic", "osho"].includes(item.provider))
       .map(normaliseQueueItem);
   }
   if (Number.isInteger(savedQueue.index)) {
@@ -127,10 +136,111 @@ function persistStateSafely(force = false, queueStatus) {
   });
 }
 
+function beginOshoSession(track) {
+  if (track?.provider !== "osho") {
+    oshoSession = null;
+    return;
+  }
+  if (oshoSession?.id === String(track.id)) {
+    oshoSession.lastMediaTime = Number(audio.currentTime) || 0;
+    return;
+  }
+
+  const session = {
+    id: String(track.id),
+    title: String(track.title || "Osho discourse"),
+    language: String(track.language || "English"),
+    seriesTitle: String(track.seriesTitle || ""),
+    archivePath: String(track.archivePath || track.providerTrackId || ""),
+    listenedSeconds: 0,
+    lastMediaTime: Number(audio.currentTime) || 0,
+    lastPersistedAt: 0
+  };
+  oshoSession = session;
+  void (async () => {
+    try {
+      const saved = await storageGet(["oshoListeningHistory"]);
+      if (oshoSession !== session) return;
+      const previous = saved.oshoListeningHistory?.[session.id];
+      if (previous) session.listenedSeconds = Math.max(0, Number(previous.listenedSeconds) || 0);
+      await persistOshoProgress(true);
+    } catch (error) {
+      console.warn("Could not initialise Osho listening history:", error);
+    }
+  })();
+}
+
+function enqueueOshoHistoryWrite(operation) {
+  const next = oshoHistoryMutationPromise.then(operation, operation);
+  oshoHistoryMutationPromise = next.catch(() => {});
+  return next;
+}
+
+async function persistOshoProgress(force = false) {
+  const session = oshoSession;
+  if (!session || currentTrack?.provider !== "osho" || currentTrack.id !== session.id) return;
+  const now = Date.now();
+  if (!force && now - session.lastPersistedAt < 12000) return;
+  session.lastPersistedAt = now;
+
+  const snapshot = {
+    id: session.id,
+    title: session.title,
+    language: session.language,
+    seriesTitle: session.seriesTitle,
+    archivePath: session.archivePath,
+    currentTime: Math.max(0, Number(audio.currentTime) || 0),
+    duration: Math.max(0, Number(audio.duration) || Number(currentTrack.duration) || 0),
+    listenedSeconds: Math.max(0, session.listenedSeconds),
+    lastListenedAt: now
+  };
+
+  await enqueueOshoHistoryWrite(async () => {
+    const saved = await storageGet(["oshoListeningHistory"]);
+    const history = saved.oshoListeningHistory && typeof saved.oshoListeningHistory === "object"
+      ? { ...saved.oshoListeningHistory }
+      : {};
+    const previous = history[session.id] || {};
+    const duration = snapshot.duration || Number(previous.duration) || 0;
+    const listenedSeconds = Math.max(Number(previous.listenedSeconds) || 0, snapshot.listenedSeconds);
+    const completionThresholdReached = duration > 0 && listenedSeconds >= duration * 0.9;
+    history[session.id] = {
+      id: session.id,
+      title: snapshot.title,
+      language: snapshot.language,
+      seriesTitle: snapshot.seriesTitle,
+      archivePath: snapshot.archivePath,
+      currentTime: snapshot.currentTime,
+      duration,
+      listenedSeconds,
+      completed: Boolean(previous.completed || completionThresholdReached),
+      lastListenedAt: snapshot.lastListenedAt
+    };
+    await storageSet({ oshoListeningHistory: history });
+  });
+}
+
+function updateOshoProgressFromMedia() {
+  if (!oshoSession || currentTrack?.provider !== "osho" || audio.paused || audio.ended) return;
+  const mediaTime = Number(audio.currentTime);
+  if (!Number.isFinite(mediaTime)) return;
+  const delta = mediaTime - oshoSession.lastMediaTime;
+  oshoSession.lastMediaTime = mediaTime;
+  // Ignore seeks and discontinuities; only count normal forward playback.
+  if (delta > 0 && delta <= 5) oshoSession.listenedSeconds += delta;
+  persistOshoProgress(false).catch((error) => console.warn("Could not save Osho listening progress:", error));
+}
+
+function persistOshoProgressSafely(force = false) {
+  void persistOshoProgress(force).catch((error) => {
+    console.warn("Could not persist Osho listening progress:", error);
+  });
+}
+
 function normaliseQueueItem(item) {
   if (!item?.id) throw new Error("A queue item is missing its track identifier.");
   const provider = String(item.provider || "");
-  if (!["audius", "jamendo", "massivemusic"].includes(provider)) {
+  if (!["audius", "jamendo", "massivemusic", "osho"].includes(provider)) {
     throw new Error(`Unsupported music provider: ${provider}`);
   }
   return {
@@ -151,6 +261,11 @@ function normaliseQueueItem(item) {
     permalink: String(item.permalink || ""),
     artworkUrl: String(item.artworkUrl || ""),
     streamUrl: String(item.streamUrl || ""),
+    archivePath: String(item.archivePath || item.providerTrackId || ""),
+    language: String(item.language || ""),
+    seriesTitle: String(item.seriesTitle || ""),
+    discourseNumber: Number(item.discourseNumber) || 0,
+    archiveDirectoryUrl: String(item.archiveDirectoryUrl || ""),
     duration: Number(item.duration) || 0,
     explicitContent: Boolean(item.explicitContent),
     playable: Boolean(item.playable)
@@ -158,6 +273,27 @@ function normaliseQueueItem(item) {
 }
 
 async function resolveTrack(item) {
+  if (item.provider === "osho") {
+    const saved = await storageGet(["oshoRightsConfirmed"]);
+    if (saved.oshoRightsConfirmed !== true) {
+      throw new Error("Osho playback is locked. Confirm that you hold written streaming authorization from the relevant rights holder first.");
+    }
+    const archivePath = String(item.archivePath || item.providerTrackId || "").replace(/^\/+/, "");
+    if (!/^OSHO_WORLD\/(English|Hindi)\/[^/]+\/[^/]+\.mp3$/i.test(archivePath)) {
+      throw new Error("This discourse does not belong to the configured English/Hindi MP3 folders. Playback was blocked.");
+    }
+    const streamUrl = `https://archive.org/download/osho-audio-discourses-collection/${archivePath.split("/").map(encodeURIComponent).join("/")}`;
+    return {
+      ...item,
+      streamUrl,
+      streamUrls: [streamUrl],
+      artist: "Osho",
+      creator: "Osho",
+      providerLabel: "Osho discourses",
+      format: "Internet Archive MP3 stream"
+    };
+  }
+
   if (item.provider === "audius") {
     const streamUrls = buildAudiusStreamUrls(item);
     return {
@@ -240,7 +376,7 @@ function createUsageLogRecord(track, seconds, startTime, endReason) {
 
 function buildPlaybackUserAgent() {
   const browser = String(globalThis.navigator?.userAgent || "Unknown browser").replace(/\s+/g, " ");
-  return `Cendora Chrome Extension/0.8.0 (${browser})`.slice(0, 255);
+  return `Cendora Chrome Extension/0.8.2 (${browser})`.slice(0, 255);
 }
 
 function withPartnerLogLock(operation) {
@@ -386,7 +522,11 @@ async function finalizeCommercialUsage(endReason) {
 
 async function ensureCurrentSourceLoaded() {
   if (!currentTrack) throw new Error("Choose a recording before starting playback.");
-  if (!currentTrack.streamUrl) {
+  if (currentTrack.provider === "osho") {
+    // Re-check the user's authorization attestation on every Osho resume/reload,
+    // rather than trusting a previously stored direct Archive URL.
+    currentTrack = await resolveTrack(currentTrack);
+  } else if (!currentTrack.streamUrl) {
     if (["audius", "massivemusic"].includes(currentTrack.provider)) {
       currentTrack = await resolveTrack(currentTrack);
     } else {
@@ -473,6 +613,7 @@ async function playQueueFrom(index, revision, step = 1) {
           changingTrack = false;
           lastPlaybackNotice = "";
           startCommercialUsage(currentTrack);
+          beginOshoSession(currentTrack);
           await persistState(true, "playing");
           trackStarted = true;
           return { ok: true, track: trackForUi(currentTrack), state: currentState(), queue: queueSnapshot("playing") };
@@ -511,11 +652,13 @@ async function playQueueFrom(index, revision, step = 1) {
 function runQueueTransition(index, revision, step = 1, endReason = "userSkipped") {
   advancing = true;
   const operation = (async () => {
+    await persistOshoProgress(true, endReason === "naturalEnd");
     await finalizeCommercialUsage(endReason);
     return playQueueFrom(index, revision, step);
   })();
   let trackedOperation;
   trackedOperation = operation.finally(() => {
+    changingTrack = false;
     if (transitionPromise === trackedOperation) {
       transitionPromise = null;
       advancing = false;
@@ -525,29 +668,105 @@ function runQueueTransition(index, revision, step = 1, endReason = "userSkipped"
   return trackedOperation;
 }
 
-async function startQueue(items) {
+async function startQueue(items, startIndex = 0) {
   if (!Array.isArray(items) || items.length === 0) {
     throw new Error("There are no playable recordings to queue.");
   }
+  const normalised = items.map(normaliseQueueItem);
+  const requestedIndex = Number.isInteger(startIndex) ? startIndex : 0;
+  if (requestedIndex < 0 || requestedIndex >= normalised.length) {
+    throw new Error("The selected queue item is outside the queue.");
+  }
 
-  await finalizeCommercialUsage("other");
+  // Invalidate an older resolver before replacing queue state. Wait for its
+  // transition lock to settle so an old request cannot overwrite the new list.
+  queueGeneration += 1;
+  const generation = queueGeneration;
   queueRevision += 1;
-  queueItems = items.map(normaliseQueueItem);
+  const revision = queueRevision;
+  if (transitionPromise) await transitionPromise.catch(() => {});
+  while (queueIndexSelectionPromise) await queueIndexSelectionPromise.catch(() => {});
+  if (generation !== queueGeneration || revision !== queueRevision) {
+    throw new Error("A newer queue selection replaced this request.");
+  }
+
+  await persistOshoProgress(true);
+  await finalizeCommercialUsage("other");
+  if (generation !== queueGeneration || revision !== queueRevision) {
+    throw new Error("A newer queue selection replaced this request.");
+  }
+
+  queueItems = normalised;
   queueIndex = -1;
   lastPlaybackNotice = "";
-  transitionPromise = null;
   advancing = false;
   changingTrack = true;
   currentTrack = null;
+  oshoSession = null;
   lastKnownTime = 0;
   lastKnownDuration = 0;
   audio.pause();
   audio.removeAttribute("src");
   audio.load();
   changingTrack = false;
-  // Route initial playback through the same transition lock as Next/Previous
-  // so a transport click cannot race the initial queue start.
-  return runQueueTransition(0, queueRevision);
+  return runQueueTransition(requestedIndex, revision);
+}
+
+async function playQueueIndex(index) {
+  const generation = queueGeneration;
+  const requestedIndex = Number(index);
+  if (!Number.isInteger(requestedIndex) || requestedIndex < 0 || requestedIndex >= queueItems.length) {
+    throw new Error("Choose a valid item from the current queue.");
+  }
+
+  // Serialize rapid clicks on queue rows. A queue replacement or mode change
+  // invalidates a selection that is still waiting for another transition.
+  if (queueIndexSelectionPromise) await queueIndexSelectionPromise.catch(() => {});
+  if (generation !== queueGeneration) throw new Error("The queue changed before that discourse could be selected.");
+  const selection = (async () => {
+    let expectedRevision = queueRevision;
+    if (transitionPromise) {
+      expectedRevision = ++queueRevision;
+      const pending = transitionPromise;
+      await pending.catch(() => {});
+      if (expectedRevision !== queueRevision) {
+        throw new Error("The selected discourse was replaced by a newer queue request.");
+      }
+    }
+    return runQueueTransition(requestedIndex, expectedRevision, 1, "userSkipped");
+  })();
+  queueIndexSelectionPromise = selection;
+  try {
+    return await selection;
+  } finally {
+    if (queueIndexSelectionPromise === selection) queueIndexSelectionPromise = null;
+  }
+}
+
+async function clearQueue() {
+  queueGeneration += 1;
+  const clearGeneration = queueGeneration;
+  queueRevision += 1;
+  const clearRevision = queueRevision;
+  if (transitionPromise) await transitionPromise.catch(() => {});
+  while (queueIndexSelectionPromise) await queueIndexSelectionPromise.catch(() => {});
+  if (clearGeneration !== queueGeneration || clearRevision !== queueRevision) {
+    throw new Error("Queue clearing was replaced by a newer playback request.");
+  }
+  await persistOshoProgress(true);
+  await finalizeCommercialUsage("other");
+  audio.pause();
+  audio.removeAttribute("src");
+  audio.load();
+  currentTrack = null;
+  queueItems = [];
+  queueIndex = -1;
+  oshoSession = null;
+  lastKnownTime = 0;
+  lastKnownDuration = 0;
+  lastPlaybackNotice = "";
+  await persistState(true, "ready");
+  return { ok: true, state: currentState(), queue: queueSnapshot("ready") };
 }
 
 async function advanceQueue(endReason = "naturalEnd") {
@@ -576,7 +795,13 @@ async function advanceQueue(endReason = "naturalEnd") {
 async function handleCommand(command, payload) {
   switch (command) {
     case "PLAY_QUEUE":
-      return await startQueue(payload.items);
+      return await startQueue(payload.items, payload.startIndex ?? 0);
+
+    case "PLAY_QUEUE_INDEX":
+      return await playQueueIndex(payload.index);
+
+    case "CLEAR_QUEUE":
+      return await clearQueue();
 
     case "TOGGLE":
       if (!currentTrack) throw new Error("Choose a recording before starting playback.");
@@ -585,6 +810,7 @@ async function handleCommand(command, payload) {
         if (audio.ended) audio.currentTime = 0;
         await audio.play();
         if (currentTrack?.provider === "massivemusic" && !commercialUsage) startCommercialUsage(currentTrack);
+        if (currentTrack?.provider === "osho") beginOshoSession(currentTrack);
       } else {
         audio.pause();
       }
@@ -655,17 +881,22 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 });
 
 audio.addEventListener("play", () => persistStateSafely(true));
-audio.addEventListener("pause", () => persistStateSafely(true));
+audio.addEventListener("pause", () => {
+  persistStateSafely(true);
+  persistOshoProgressSafely(true);
+});
 audio.addEventListener("ended", () => {
   if (queueIndex + 1 < queueItems.length) void advanceQueue("naturalEnd");
   else {
     void finalizeCommercialUsage("naturalEnd");
+    persistOshoProgressSafely(true);
     persistStateSafely(true, "complete");
   }
 });
 audio.addEventListener("loadedmetadata", () => persistStateSafely(true));
 audio.addEventListener("timeupdate", () => {
   accumulateCommercialUsage();
+  updateOshoProgressFromMedia();
   lastKnownTime = Number.isFinite(audio.currentTime) ? audio.currentTime : lastKnownTime;
   persistStateSafely(false);
 });

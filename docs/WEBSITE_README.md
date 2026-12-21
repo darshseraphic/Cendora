@@ -29,4 +29,4 @@ The current repository URL is configured in `config.js`. Update both `repository
 
 ## Content accuracy
 
-The site describes Cendora v0.8.0. Provider capabilities, API terms, track eligibility, licensing, gateway availability, Chrome permissions and data practices may change. Update the website whenever the extension or its root documentation changes. Do not describe optional gateway adapters as working hosted services unless the corresponding gateway is actually deployed and authorized.
+The site describes Cendora v0.8.1. Provider capabilities, API terms, track eligibility, licensing, gateway availability, Chrome permissions and data practices may change. Update the website whenever the extension or its root documentation changes. Do not describe optional gateway adapters as working hosted services unless the corresponding gateway is actually deployed and authorized.

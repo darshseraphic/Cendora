@@ -13,11 +13,14 @@
         <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
         <span class="brand-name">Cendora</span>
       </div>
-      <button id="themeButton" class="icon-button theme-button" type="button" aria-label="Change theme" title="Theme: System">◐</button>
+      <div class="header-actions">
+        <button id="modeButton" class="mode-button" type="button" aria-pressed="false" title="Open Osho discourse library">Osho</button>
+        <button id="themeButton" class="icon-button theme-button" type="button" aria-label="Change theme" title="Theme: System">◐</button>
+      </div>
     </header>
 
     <main>
-      <section class="intro" aria-labelledby="pageTitle">
+      <section id="musicIntro" class="intro music-intro" aria-labelledby="pageTitle">
         <p class="eyebrow">OPEN AUDIO PLAYER</p>
         <h1 id="pageTitle">Find a sound.<br>Stay a while.</h1>
         <p class="intro-copy">Search music catalogs and play tracks here.</p>
@@ -86,10 +89,72 @@
         </details>
       </section>
 
+      <section id="oshoSection" class="osho-section" aria-labelledby="oshoTitle" hidden>
+        <div class="intro osho-intro">
+          <p class="eyebrow">OSHO LIBRARY</p>
+          <h1 id="oshoTitle">Listen deeply.<br>Return to a discourse.</h1>
+          <p class="intro-copy">Browse English and Hindi discourse series. Your completion marks stay on this browser.</p>
+        </div>
+
+        <aside class="osho-rights-card" aria-label="Recording rights notice">
+          <p class="osho-rights-heading">Before in-app playback</p>
+          <p class="osho-rights-copy">The Internet Archive folder is a third-party upload; its availability does not establish streaming permission. OSHO International Foundation states that permission is required to transmit or otherwise exploit protected works. Cendora does not verify the uploader's rights.</p>
+          <a class="settings-link" href="https://osho-international-foundation.com/copyrights/" target="_blank" rel="noreferrer">Read the rights holder's copyright notice ↗</a>
+          <p class="osho-rights-copy">Cendora is an independent project and is not affiliated with or endorsed by OSHO International Foundation, OSHO World, or Internet Archive.</p>
+          <label class="osho-confirm-label" for="oshoRightsConfirm">
+            <input id="oshoRightsConfirm" type="checkbox">
+            <span>I have written authorization from the relevant rights holder for Cendora to stream these recordings.</span>
+          </label>
+          <button id="oshoSaveRightsButton" class="secondary-button" type="button">Confirm authorization</button>
+          <p id="oshoRightsStatus" class="settings-status" role="status" aria-live="polite">Browsing is available. In-app streaming stays locked until you confirm that written authorization is held.</p>
+        </aside>
+
+        <section id="oshoLanguagePanel" class="osho-language-panel" aria-label="Choose discourse language">
+          <p class="osho-step-label">CHOOSE A LANGUAGE</p>
+          <div class="osho-language-grid">
+            <button class="osho-language-button" type="button" data-osho-language="English">
+              <strong>English</strong><span>English discourses</span>
+            </button>
+            <button class="osho-language-button" type="button" data-osho-language="Hindi">
+              <strong>हिन्दी</strong><span>Hindi प्रवचन</span>
+            </button>
+          </div>
+        </section>
+
+        <section id="oshoSeriesPanel" class="osho-catalog-panel" aria-labelledby="oshoSeriesHeading" hidden>
+          <div class="section-heading">
+            <div><p class="eyebrow" id="oshoLanguageEyebrow">ENGLISH DISCOURSES</p><h2 id="oshoSeriesHeading">Discourse series</h2></div>
+            <button id="oshoChangeLanguageButton" class="text-button" type="button">Change language</button>
+          </div>
+          <div class="search-field-wrap osho-filter-wrap">
+            <span class="search-glyph" aria-hidden="true">⌕</span>
+            <input id="oshoFilterInput" type="search" placeholder="Search discourse series…" autocomplete="off" aria-label="Search discourse series">
+            <button id="oshoRefreshButton" class="clear-button osho-refresh-button" type="button" title="Refresh catalogue" aria-label="Refresh catalogue">↻</button>
+          </div>
+          <p id="oshoCatalogueStatus" class="field-hint" role="status" aria-live="polite">Choose English or Hindi to load the catalogue.</p>
+          <div id="oshoSeriesList" class="osho-list" aria-live="polite"></div>
+        </section>
+
+        <section id="oshoDiscoursesPanel" class="osho-catalog-panel" aria-labelledby="oshoDiscoursesHeading" hidden>
+          <div class="section-heading osho-back-heading">
+            <button id="oshoBackToSeriesButton" class="text-button" type="button">← Series</button>
+            <span id="oshoDiscoursesMeta" class="count-label"></span>
+          </div>
+          <p class="eyebrow" id="oshoDiscoursesLanguage">ENGLISH SERIES</p>
+          <h2 id="oshoDiscoursesHeading" class="osho-series-title">Series title</h2>
+          <p class="osho-list-note">Select any discourse to start it now. The remaining parts are queued, and you can jump to any part from the queue.</p>
+          <button id="oshoToggleDiscourseListButton" class="osho-list-toggle" type="button" aria-expanded="true" aria-controls="oshoDiscourseList">
+            <span id="oshoDiscourseListToggleLabel">Hide discourse list</span>
+            <span id="oshoDiscourseListToggleIcon" class="osho-list-toggle-icon" aria-hidden="true"><svg viewBox="0 0 16 16" focusable="false"><path d="m4 6 4 4 4-4"></path></svg></span>
+          </button>
+          <div id="oshoDiscourseList" class="osho-list" aria-live="polite"></div>
+        </section>
+      </section>
+
       <section class="listen-section" aria-labelledby="listenHeading">
         <div class="section-heading">
           <div>
-            <p class="eyebrow">YOUR PLAYER</p>
+            <p class="eyebrow" id="listenEyebrow">YOUR PLAYER</p>
             <h2 id="listenHeading">Now listening</h2>
           </div>
           <span id="playerStatus" class="status-label">READY</span>
@@ -140,7 +205,7 @@
       <section id="queueSection" class="queue-section" aria-labelledby="queueHeading" hidden>
         <div class="section-heading">
           <div>
-            <p class="eyebrow">YOUR SESSION</p>
+            <p class="eyebrow" id="queueEyebrow">YOUR SESSION</p>
             <h2 id="queueHeading">Up next</h2>
           </div>
           <span id="queueCount" class="count-label"></span>
@@ -148,7 +213,7 @@
         <ol id="queueList" class="queue-list" aria-live="polite"></ol>
       </section>
 
-      <section class="results-section" aria-labelledby="resultsHeading">
+      <section id="resultsSection" class="results-section" aria-labelledby="resultsHeading">
         <div class="section-heading results-heading">
           <div>
             <p class="eyebrow">DISCOVER</p>
@@ -165,10 +230,10 @@
     </main>
 
     <footer class="footer">
-      <span>Community music · partner catalogue where licensed</span>
+      <span id="footerLabel">Community music · partner catalogue where licensed</span>
       <nav class="footer-links" aria-label="Information links">
         <a href="privacy-policy.html" target="_blank" rel="noreferrer">Privacy</a>
-        <a href="https://docs.audius.co/api/" target="_blank" rel="noreferrer">Source docs ↗</a>
+        <a id="footerLink" href="https://docs.audius.co/api/" target="_blank" rel="noreferrer">Source documentation ↗</a>
       </nav>
     </footer>
   </div>

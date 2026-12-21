@@ -6,7 +6,7 @@ This document describes the security model and practical precautions for users o
 
 Cendora is a Chrome Manifest V3 extension. Its primary components are:
 
-- The popup UI, which gathers user actions and displays music results.
+- The side-panel UI, which gathers user actions and displays music results.
 - Provider adapters, which communicate with supported music services or user-configured gateways.
 - A Manifest V3 service worker, which forwards player commands and mediates storage requests.
 - An offscreen document, which hosts the audio element and handles background playback.
@@ -18,8 +18,10 @@ The extension does not need to read the pages you visit to perform music search 
 The manifest requests:
 
 - **`storage`** — save preferences, provider configuration, playback state, and queue metadata in the user's Chrome extension storage.
-- **`offscreen`** — create the offscreen audio document so playback can continue after the popup closes.
+- **`offscreen`** — create the offscreen audio document so playback can continue when the side panel is closed.
+- **`sidePanel`** — show the existing Cendora interface in Chrome's side panel when the toolbar icon is clicked.
 - **Fixed Audius and Jamendo host access** — contact the music API and delivery hosts used by those providers.
+- **Fixed Internet Archive host access** — browse Osho catalogue metadata and request Osho MP3 streams when the user has saved the required authorization attestation.
 - **Optional host access** — the manifest declares optional HTTPS host access for user-configured gateways, plus localhost addresses for development. When a user connects a gateway, Cendora requests access to the specific origin entered. Review the origin and trust the gateway operator before approving the prompt.
 
 Cendora does not request access to all visited tabs, browsing history, bookmarks, or page contents in order to provide its normal search and playback features.
@@ -34,6 +36,7 @@ Cendora uses `chrome.storage.local`. Depending on how the user configures and us
 - Apple Music gateway URL and storefront setting.
 - Optional commercial gateway URL, country, and gateway access token entered by the user.
 - Playback error/status data needed to show the player state.
+- Osho catalogue cache, selected language/series, local listening progress, and the user's playback-authorization attestation.
 
 Chrome extension local storage is not a password vault. Do not enter a credential that you cannot safely keep in your local Chrome profile. In particular, never enter an Apple `.p8` private key or a shared partner/operator secret into the extension. Those secrets must remain on the relevant server. Any gateway token stored in extension storage should be scoped, revocable, and intended for client use.
 
@@ -45,8 +48,9 @@ When you use a feature, Cendora sends the requests needed to provide it. Dependi
 - **Jamendo** receives search requests and the Client ID you configured; audio is requested from the host returned by its API.
 - **Apple Music gateway** receives catalogue queries and storefront details if you configure a compatible gateway. Its hosted player uses Apple's MusicKit and Apple services.
 - **Optional commercial gateway** receives requests and may receive usage reports only when you configure and use a compatible approved gateway.
+- **Internet Archive** receives Osho catalogue metadata requests and, when playback is enabled by the local authorization gate, requests for the selected MP3 stream.
 
-Third-party services process data under their own privacy policies and terms. Review the [Privacy Policy](privacy-policy.html) and the relevant provider policies before use.
+Third-party services process data under their own privacy policies and terms. Osho listening history and the rights attestation remain in local Chrome storage and are not sent to Cendora. Review the [Privacy Policy](privacy-policy.html) and the relevant provider policies before use.
 
 ## Network and gateway precautions
 

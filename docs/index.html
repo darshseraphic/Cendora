@@ -51,7 +51,7 @@
       <div class="hero-copy">
         <p class="eyebrow"><span class="eyebrow-rule"></span> Chrome extension / Music discovery &amp; playback</p>
         <h1 id="hero-title">Find a sound.<br><span>Stay a while.</span></h1>
-        <p class="hero-lede">Cendora brings music search, a considered player and a listening queue into one quiet Chrome popup. Discover tracks from supported catalogues and keep listening while the popup is closed.</p>
+        <p class="hero-lede">Cendora brings music search, a considered player and a listening queue into one quiet Chrome side panel. Discover tracks from supported catalogues and keep listening while the side panel is closed.</p>
         <div class="hero-actions">
           <a class="button button-primary" href="#installation">Get Cendora <span aria-hidden="true">↓</span></a>
           <a class="text-link" href="#features">Explore features <span aria-hidden="true">↗</span></a>
@@ -65,7 +65,7 @@
         <div class="visual-heading">
           <span>01 / The Cendora player</span>
           <span class="visual-heading-line"></span>
-          <span>VERSION 0.8.0</span>
+          <span>VERSION 0.8.1</span>
         </div>
         <div class="browser-preview" aria-label="Illustrative preview of the Cendora music player">
           <div class="browser-topbar">
@@ -119,7 +119,7 @@
       <div class="section-label"><span class="section-line"></span> 02 / The listening experience</div>
       <div class="section-intro two-column">
         <h2 id="features-title">Less searching around.<br><span>More time listening.</span></h2>
-        <p>Search supported music catalogues, start a track, and keep your session moving. Cendora keeps the controls close without turning the popup into a full music dashboard.</p>
+        <p>Search supported music catalogues, start a track, and keep your session moving. Cendora keeps the controls close without turning the side panel into a full music dashboard.</p>
       </div>
       <div class="feature-grid">
         <article class="feature-card">
@@ -153,8 +153,8 @@
         <article class="feature-card">
           <div class="feature-number">05</div><div class="feature-icon">◖</div>
           <h3>Background playback</h3>
-          <p>A Chrome offscreen audio document handles playback so music can continue when the popup is closed.</p>
-          <code>Popup closed · audio continues</code>
+          <p>A Chrome offscreen audio document handles playback so music can continue when the side panel is closed.</p>
+          <code>Side panel closed · audio continues</code>
           <span class="feature-tag">MANIFEST V3</span>
         </article>
         <article class="feature-card">
@@ -205,13 +205,13 @@
         <div class="steps-intro">
           <div class="section-label"><span class="section-line"></span> 04 / How it works</div>
           <h2>Search. Choose.<br><em>Keep listening.</em></h2>
-          <p>Cendora separates the compact interface from provider requests and the audio engine. The popup controls the session; the offscreen document handles playback.</p>
+          <p>Cendora separates the compact interface from provider requests and the audio engine. The side panel controls the session; the offscreen document handles playback.</p>
         </div>
         <div class="steps-list">
           <article class="step-row"><span class="step-number">01</span><div class="step-copy"><h3>Search a catalogue</h3><p>Enter a song, artist or genre. Cendora requests results from Audius and from Jamendo when a Client ID is configured.</p></div><span class="step-icon" aria-hidden="true">⌕</span></article>
           <article class="step-row"><span class="step-number">02</span><div class="step-copy"><h3>Choose a track</h3><p>The provider adapters normalize results. When you select a playable track, Cendora starts it and prepares the remaining eligible results for the queue.</p></div><span class="step-icon" aria-hidden="true">♫</span></article>
           <article class="step-row"><span class="step-number">03</span><div class="step-copy"><h3>Manage the queue</h3><p>Play any queued item directly, or use Previous and Next. The player attempts to advance automatically when a track ends.</p></div><span class="step-icon" aria-hidden="true">↝</span></article>
-          <article class="step-row"><span class="step-number">04</span><div class="step-copy"><h3>Keep listening in the background</h3><p>The Manifest V3 service worker coordinates the offscreen audio document. Playback can continue after the popup closes.</p></div><span class="step-icon" aria-hidden="true">◖</span></article>
+          <article class="step-row"><span class="step-number">04</span><div class="step-copy"><h3>Keep listening in the background</h3><p>The Manifest V3 service worker coordinates the offscreen audio document. Playback can continue after the side panel closes.</p></div><span class="step-icon" aria-hidden="true">◖</span></article>
         </div>
       </div>
     </section>
@@ -219,11 +219,11 @@
     <section class="architecture-section page-width" aria-labelledby="architecture-title">
       <div class="section-label"><span class="section-line"></span> 05 / Under the surface</div>
       <div class="section-intro two-column">
-        <h2 id="architecture-title">A small popup.<br><span>A separate audio engine.</span></h2>
+        <h2 id="architecture-title">A focused side panel.<br><span>A separate audio engine.</span></h2>
         <p>The main interface, provider adapters, service worker and offscreen player each have a focused job. This keeps provider-specific responses away from the playback controls.</p>
       </div>
       <div class="architecture-flow" aria-label="Cendora component flow">
-        <div class="architecture-node"><span>01</span><b>Popup UI</b><small>Search · settings · queue</small></div>
+        <div class="architecture-node"><span>01</span><b>Side-panel UI</b><small>Search · settings · queue</small></div>
         <div class="flow-arrow" aria-hidden="true">→</div>
         <div class="architecture-node"><span>02</span><b>Provider adapters</b><small>Audius · Jamendo · gateways</small></div>
         <div class="flow-arrow" aria-hidden="true">→</div>
@@ -331,8 +331,8 @@
             <p>No. The adapter is not a licence or a ready-to-use service. Use it only after written partner approval for the exact interactive playback model, territories, reporting and commercial terms, with a compatible secure gateway.</p>
           </details>
           <details>
-            <summary>Does Cendora work when the popup is closed?</summary>
-            <p>Audio playback is handled by a Chrome offscreen document, so playback can continue after the popup closes. Provider availability and stream behavior remain subject to each service.</p>
+            <summary>Does Cendora work when the side panel is closed?</summary>
+            <p>Audio playback is handled by a Chrome offscreen document, so playback can continue after the side panel closes. Provider availability and stream behavior remain subject to each service.</p>
           </details>
           <details>
             <summary>Is Cendora on the Chrome Web Store?</summary>

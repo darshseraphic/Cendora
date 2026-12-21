@@ -1,6 +1,29 @@
 # Changelog
 
-All notable changes to the public Cendora project are recorded here. This changelog describes the public music-player release line only.
+All notable changes to the public Cendora project are recorded here.
+
+## [0.8.2] - 2026-12-21
+
+### Added
+
+- Added Osho English and Hindi discourse catalogue browsing through Internet Archive metadata.
+- Added series queues, direct discourse selection, collapse/reopen discourse list controls, and local listening-progress history.
+- Added a playback authorization attestation gate; browsing remains available, but playback is locked until the user confirms that written authorization is already held.
+- Added regression tests for Osho catalogue parsing, rights gating, playback queues, and progress tracking.
+
+### Changed
+
+- Preserved the Chrome side-panel entry point and the existing music, Apple Music, commercial gateway, theme, and player features.
+- Added fixed Internet Archive host access for Osho catalogue and audio requests.
+- Removed the unused duplicate root-level `image.png`; the referenced `assets/image.png` remains.
+
+## [0.8.1] - 2026-12-21
+
+### Changed
+
+- Moved the extension interface from the toolbar popup into Chrome's persistent side panel.
+- Kept the existing search, music-source settings, themes, playback controls, queue, random discovery, and provider integrations intact.
+- Made the existing interface fluid so it adapts to the resizable side-panel width.
 
 ## [0.8.0] - 2026-11-09
 
