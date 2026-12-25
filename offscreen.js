@@ -48,7 +48,7 @@ function trackForUi(track) {
 
 function currentState() {
   return {
-    // Do not expose single-use partner stream URLs through side-panel responses or
+    // Do not expose single-use partner stream URLs through popup responses or
     // extension storage. The offscreen document retains the URL in memory only.
     track: trackForUi(currentTrack),
     playing: !audio.paused && !audio.ended,
@@ -376,7 +376,7 @@ function createUsageLogRecord(track, seconds, startTime, endReason) {
 
 function buildPlaybackUserAgent() {
   const browser = String(globalThis.navigator?.userAgent || "Unknown browser").replace(/\s+/g, " ");
-  return `Cendora Chrome Extension/0.8.2 (${browser})`.slice(0, 255);
+  return `Cendora Chrome Extension/0.7.2 (${browser})`.slice(0, 255);
 }
 
 function withPartnerLogLock(operation) {

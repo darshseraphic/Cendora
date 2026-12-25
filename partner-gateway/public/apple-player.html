@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Cendora · Apple Music Player</title>
+  <link rel="stylesheet" href="/apple-player.css">
+  <script src="https://js-cdn.music.apple.com/musickit/v3/musickit.js" async></script>
+  <script src="/apple-player.js" defer></script>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="brand-row">
+      <a class="brand" href="/apple-player" aria-label="Cendora Apple Music player home">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span>Cendora</span>
+      </a>
+      <span class="service-label">APPLE MUSIC</span>
+    </header>
+
+    <main>
+      <section class="intro">
+        <p class="eyebrow">PHASE 3 · SUBSCRIPTION PLAYBACK</p>
+        <h1>Your music.<br>In Cendora.</h1>
+        <p class="intro-copy">Connect an eligible Apple Music subscription to play the songs in your Cendora queue. Apple Music controls the protected audio stream.</p>
+      </section>
+
+      <section class="connect-card" aria-labelledby="connectHeading">
+        <div>
+          <p class="eyebrow">ACCOUNT CONNECTION</p>
+          <h2 id="connectHeading">Connect Apple Music</h2>
+          <p id="playerStatus" class="status-copy" role="status" aria-live="polite">Preparing the secure Apple Music player…</p>
+        </div>
+        <button id="connectPlayButton" class="primary-button" type="button" disabled>Connect & play queue</button>
+        <p class="fine-print">Cendora never asks for your Apple ID password. Apple handles sign-in and authorization. An active Apple Music subscription is required for full catalogue playback.</p>
+      </section>
+
+      <section id="nowPlayingSection" class="player-card" aria-labelledby="nowPlayingHeading">
+        <div class="artwork" id="artwork" aria-hidden="true">♫</div>
+        <div class="track-copy">
+          <p class="eyebrow">NOW PLAYING</p>
+          <h2 id="nowPlayingHeading">No track playing</h2>
+          <p id="artistName" class="artist-name">Your selected Apple Music queue will appear here.</p>
+          <p id="albumName" class="album-name"></p>
+        </div>
+        <div class="transport" role="group" aria-label="Apple Music playback controls">
+          <button id="previousButton" type="button" class="transport-button" aria-label="Previous track" title="Previous track" disabled>◀|</button>
+          <button id="playButton" type="button" class="play-button" aria-label="Play" title="Play" disabled>▶</button>
+          <button id="pauseButton" type="button" class="play-button" aria-label="Pause" title="Pause" disabled>Ⅱ</button>
+          <button id="nextButton" type="button" class="transport-button" aria-label="Next track" title="Next track" disabled>|▶</button>
+        </div>
+        <div class="timeline">
+          <span id="currentTime">0:00</span>
+          <div class="progress-track"><div id="progressFill"></div></div>
+          <span id="duration">0:00</span>
+        </div>
+        <div class="volume-row">
+          <label for="volume">Volume</label>
+          <input id="volume" type="range" min="0" max="1" step="0.01" value="0.8" disabled>
+          <a id="openAppleLink" href="https://music.apple.com/" target="_blank" rel="noreferrer">Apple Music ↗</a>
+        </div>
+      </section>
+
+      <section class="queue-card" aria-labelledby="queueHeading">
+        <div class="section-heading">
+          <div><p class="eyebrow">SESSION</p><h2 id="queueHeading">Up next</h2></div>
+          <span id="queueCount" class="queue-count">0 TRACKS</span>
+        </div>
+        <ol id="queueList" class="queue-list"><li class="queue-empty">No queue was supplied. Return to Cendora and choose an Apple Music result.</li></ol>
+      </section>
+    </main>
+
+    <footer>Apple Music catalogue and playback are provided by Apple. Cendora does not download or rehost Apple Music audio.</footer>
+  </div>
+</body>
+</html>

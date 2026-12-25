@@ -1055,7 +1055,7 @@ async function runSearch(query) {
     }
 
     // Reserve equal space for each catalogue so Audius results cannot crowd
-    // Jamendo out of the side panel when both providers return a full page.
+    // Jamendo out of the popup when both providers return a full page.
     searchResults = [
       ...providerResults.audius.slice(0, 12),
       ...providerResults.jamendo.slice(0, 12),

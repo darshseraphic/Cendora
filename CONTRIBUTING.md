@@ -25,7 +25,7 @@ Open a GitHub issue and include:
 - Relevant error messages or sanitized screenshots.
 - Whether the problem is repeatable.
 
-Before filing, check existing issues to avoid duplicates. Do not attach private API keys, gateway tokens, account details, copyrighted audio files, or other sensitive information.
+Before filing, check existing issues to avoid duplicates. Do not attach private API keys, account details, copyrighted audio files, or other sensitive information.
 
 ### 2. Suggest a feature or improvement
 
@@ -43,7 +43,7 @@ Do not assume that creating a pull request or posting code in an issue grants Ce
 
 ## Before reporting provider problems
 
-Audius, Jamendo, Apple Music, and any optional gateway are external services. Their APIs, rate limits, track availability, credentials, licences, subscriptions, and regional restrictions can change independently of Cendora.
+Audius, Jamendo, and Internet Archive are external services. Their APIs, rate limits, track availability, credentials, licences, subscriptions, and regional restrictions can change independently of Cendora.
 
 When reporting a provider issue, include the provider name, approximate time, country/storefront if relevant, and the HTTP status or visible error. Remove personal information and credentials from logs. Do not assume a missing track or failed stream is a Cendora defect; it may be unavailable or restricted by the provider.
 

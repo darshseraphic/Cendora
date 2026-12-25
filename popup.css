@@ -62,16 +62,16 @@
   }
 }
 * { box-sizing: border-box; }
-html { width: 100%; min-width: 0; min-height: 100%; scrollbar-width: thin; scrollbar-color: var(--scrollbar-thumb) transparent; }
+html { width: 400px; min-width: 400px; scrollbar-width: thin; scrollbar-color: var(--scrollbar-thumb) transparent; }
 html::-webkit-scrollbar { width: 6px; }
 html::-webkit-scrollbar-track { background: transparent; }
 html::-webkit-scrollbar-thumb { border: 1px solid transparent; border-radius: 20px; background: var(--scrollbar-thumb); background-clip: padding-box; }
-body { width: 100%; min-width: 0; min-height: 100vh; margin: 0; background: var(--page); color: var(--ink); }
+body { width: 400px; min-width: 400px; min-height: 580px; margin: 0; background: var(--page); color: var(--ink); }
 ::selection { color: var(--selection-text); background: var(--selection-bg); }
 button, input { font: inherit; }
 button, a, input { -webkit-tap-highlight-color: transparent; }
 button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
-.app-shell { width: 100%; max-width: 520px; min-height: 100vh; margin: 0 auto; padding: 16px 18px 12px; }
+.app-shell { padding: 16px 18px 12px; }
 .brand-row, .brand-lockup, .section-heading, .player-bottom-row, .timeline-row, .footer { display: flex; align-items: center; justify-content: space-between; }
 .brand-row { height: 30px; margin-bottom: 24px; }
 .brand-lockup { justify-content: flex-start; gap: 9px; }
@@ -224,27 +224,6 @@ h1 { margin: 0; font-size: 27px; line-height: 1.08; letter-spacing: -1.1px; font
 .settings-action-row .secondary-button { min-height: 32px; }
 .settings-status[data-state="error"] { color: var(--danger); }
 
-.footer { gap: 10px; flex-wrap: wrap; }
-.footer-links { display: inline-flex; align-items: center; gap: 11px; }
-
-
-/* Keep every control available when the resizable Chrome side panel is narrow. */
-@media (max-width: 360px) {
-  .app-shell { padding-right: 12px; padding-left: 12px; }
-  h1 { font-size: 25px; }
-  .search-form { grid-template-columns: minmax(0, 1fr) 68px; gap: 7px; }
-  .player-card { grid-template-columns: 46px minmax(0, 1fr) auto; column-gap: 7px; padding: 10px; }
-  .artwork { width: 46px; height: 46px; }
-  .player-controls { gap: 2px; }
-  .transport-button { width: 27px; }
-  .play-button { width: 30px; height: 30px; flex-basis: 30px; }
-  .random-music-button { grid-template-columns: 28px minmax(0, 1fr) auto; gap: 7px; padding-right: 9px; padding-left: 9px; }
-  .random-music-icon { width: 28px; height: 28px; }
-  .random-music-action { font-size: 8px; }
-  .partner-grid { grid-template-columns: minmax(0, 1fr) 64px; gap: 6px; }
-  .footer { align-items: flex-start; }
-  .footer-links { gap: 8px; }
-}
 
 /* Osho discourse mode: reuses Cendora's player while replacing music discovery. */
 .header-actions { display: flex; align-items: center; gap: 7px; }
@@ -310,9 +289,4 @@ h1 { margin: 0; font-size: 27px; line-height: 1.08; letter-spacing: -1.1px; font
 .queue-jump .queue-copy { display: flex; flex-direction: column; gap: 2px; }
 @media (prefers-reduced-motion: reduce) {
   .mode-button, .osho-language-button, .osho-series-row, .text-button, .osho-list-toggle, .osho-listen-button, .queue-jump { transition: none; }
-}
-
-@media (max-width: 360px) {
-  .osho-discourse-row { grid-template-columns: 21px minmax(0, 1fr) 18px 48px; gap: 5px; padding-right: 7px; padding-left: 7px; }
-  .osho-listen-button { min-width: 46px; padding-right: 5px; padding-left: 5px; }
 }

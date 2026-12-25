@@ -1,19 +1,3 @@
-// Open Cendora in Chrome's persistent side panel when its toolbar icon is clicked.
-async function enableSidePanelAction() {
-  try {
-    await chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true });
-  } catch (error) {
-    console.error("Could not enable the Cendora side panel action.", error);
-  }
-}
-
-chrome.runtime.onInstalled.addListener(() => {
-  void enableSidePanelAction();
-});
-
-// Also configure on service-worker startup so the behavior is restored reliably.
-void enableSidePanelAction();
-
 let creatingOffscreen = null;
 let resolveOffscreenReady = null;
 
@@ -37,7 +21,7 @@ async function ensureOffscreenDocument() {
         await chrome.offscreen.createDocument({
           url: "offscreen.html",
           reasons: ["AUDIO_PLAYBACK"],
-          justification: "Keep selected music playing when the Cendora side panel is closed."
+          justification: "Keep selected music playing after the extension popup is closed."
         });
         await ready;
       } finally {
@@ -94,7 +78,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     });
 
     if (!response) {
-      throw new Error("The audio engine did not respond. Close and reopen the Cendora side panel.");
+      throw new Error("The audio engine did not respond. Close and reopen the extension popup.");
     }
     sendResponse(response);
   })().catch((error) => {

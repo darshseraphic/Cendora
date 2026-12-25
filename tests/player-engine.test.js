@@ -322,7 +322,7 @@ test("commercial catalogue playback measures listens and reports skip versus nat
     assert.equal(submittedBatches.length, 2);
     assert.equal(submittedBatches[0].records[0].totalTimePlayed, 20);
     assert.equal(submittedBatches[0].records[0].endReason, "userSkipped");
-    assert.match(submittedBatches[0].userAgent, /^Cendora Chrome Extension\/0\.8\.2 \(/);
+    assert.match(submittedBatches[0].userAgent, /^Cendora Chrome Extension\/0\.7\.2 \(/);
     assert.equal(submittedBatches[1].records[0].totalTimePlayed, 60);
     assert.equal(submittedBatches[1].records[0].endReason, "naturalEnd");
     assert.ok(submittedBatches[0].batchId);

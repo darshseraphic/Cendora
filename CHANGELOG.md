@@ -2,18 +2,33 @@
 
 All notable changes to the public Cendora project are recorded here.
 
+## [0.8.3] - 2026-12-21
+
+### Changed
+
+- Replaced in-extension Osho streaming with catalogue browsing and links to the Internet Archive source collection; Cendora no longer hosts, proxies, downloads, queues, or plays Osho audio.
+- Removed the Osho written-authorization checkbox because a client-side attestation cannot verify authorization or grant rights.
+- Removed the Apple Music and MassiveMusic gateway adapters, related settings, client logic, usage-reporting code, and gateway-only optional host permissions; no corresponding server-side gateways are included in this repository.
+- Kept Audius and Jamendo as the supported in-extension music sources.
+- Cleared legacy Osho/gateway playback state and obsolete local gateway/attestation settings during startup migration.
+- Updated privacy documentation, project README, Osho documentation, and website provider descriptions.
+
+### Tests
+
+- Updated Osho tests to assert catalogue-only behavior and external source links.
+- Removed tests for the retired optional gateway adapters and Osho in-extension playback.
+
 ## [0.8.2] - 2026-12-21
 
 ### Added
 
 - Added Osho English and Hindi discourse catalogue browsing through Internet Archive metadata.
-- Added series queues, direct discourse selection, collapse/reopen discourse list controls, and local listening-progress history.
-- Added a playback authorization attestation gate; browsing remains available, but playback is locked until the user confirms that written authorization is already held.
+- Added Osho series browsing and discourse catalogue listing.
 - Added regression tests for Osho catalogue parsing, rights gating, playback queues, and progress tracking.
 
 ### Changed
 
-- Preserved the Chrome side-panel entry point and the existing music, Apple Music, commercial gateway, theme, and player features.
+- Preserved the Chrome side-panel entry point and the existing supported Audius/Jamendo music, theme, and player features.
 - Added fixed Internet Archive host access for Osho catalogue and audio requests.
 - Removed the unused duplicate root-level `image.png`; the referenced `assets/image.png` remains.
 

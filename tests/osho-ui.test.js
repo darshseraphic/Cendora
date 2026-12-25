@@ -27,7 +27,7 @@ test("playing from the discourse list or queue collapses it behind Select anothe
   assert.match(js, /oshoToggleDiscourseListButton\.addEventListener\("click"/);
 });
 
-test("selected Osho series and list view are restored after reopening the side panel", () => {
+test("selected Osho series and list view are restored after reopening the popup", () => {
   assert.match(js, /oshoSelectedSeriesId/);
   assert.match(js, /function restoreOshoSeriesSelection\(\)/);
   assert.match(js, /restoreOshoSeriesSelection\(\);/);

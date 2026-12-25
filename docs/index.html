@@ -185,16 +185,6 @@
             <div class="provider-name"><h3>Jamendo</h3><p>Optional · Client ID required</p></div>
             <div class="provider-copy"><p>Search and stream eligible catalogue results after you configure your own Jamendo Client ID in Music sources. Cendora filters out Creative Commons licences marked NonCommercial and shows available attribution and licence information.</p><div class="token-list"><code>Client ID</code><code>Track-specific licences</code><code>Attribution links</code></div><a class="provider-link" href="https://devportal.jamendo.com/" target="_blank" rel="noreferrer">Jamendo Developer Portal ↗</a></div>
           </article>
-          <article class="provider-row provider-row-optional">
-            <div class="provider-index">C</div>
-            <div class="provider-name"><h3>Apple Music</h3><p>Optional gateway adapter</p></div>
-            <div class="provider-copy"><p>The extension includes a client adapter for a separately hosted, compatible Cendora gateway. That gateway and Apple developer configuration are not included in this repository. Full catalogue playback requires an eligible Apple Music subscription and Apple's MusicKit requirements apply.</p><div class="token-list"><code>External HTTPS gateway</code><code>MusicKit on the Web</code><code>Eligible subscription</code></div><a class="provider-link" href="https://developer.apple.com/musickit/" target="_blank" rel="noreferrer">Apple MusicKit ↗</a></div>
-          </article>
-          <article class="provider-row provider-row-optional">
-            <div class="provider-index">D</div>
-            <div class="provider-name"><h3>Commercial catalogue gateway</h3><p>Adapter only · Not enabled by default</p></div>
-            <div class="provider-copy"><p>A separate partner-gateway adapter is included for a future approved integration. It is not a ready-to-use music service. Do not connect it unless you have written partner rights, territory authorization, a compliant gateway and approval for the exact playback model.</p><div class="token-list"><code>Written rights required</code><code>Territory checks</code><code>Compliance reporting</code></div><a class="provider-link" href="https://docs.massivemusic.com/reference/introduction" target="_blank" rel="noreferrer">Partner API reference ↗</a></div>
-          </article>
         </div>
         <p class="fine-print">Provider policies, API limits, track rights, territories, subscriptions and availability can change. Jamendo's API terms restrict free API use to non-commercial applications. Review the current provider terms and each recording's licence before use. Cendora is intended for personal, non-commercial use under its current software licence.</p>
       </div>
@@ -225,13 +215,13 @@
       <div class="architecture-flow" aria-label="Cendora component flow">
         <div class="architecture-node"><span>01</span><b>Side-panel UI</b><small>Search · settings · queue</small></div>
         <div class="flow-arrow" aria-hidden="true">→</div>
-        <div class="architecture-node"><span>02</span><b>Provider adapters</b><small>Audius · Jamendo · gateways</small></div>
+        <div class="architecture-node"><span>02</span><b>Provider adapters</b><small>Audius · Jamendo · Internet Archive metadata</small></div>
         <div class="flow-arrow" aria-hidden="true">→</div>
         <div class="architecture-node"><span>03</span><b>Service worker</b><small>Commands · storage bridge</small></div>
         <div class="flow-arrow" aria-hidden="true">→</div>
         <div class="architecture-node"><span>04</span><b>Offscreen player</b><small>Audio · queue · state</small></div>
       </div>
-      <p class="fine-print">This is a simplified component map, not a network trust boundary. Provider requests and any configured gateway connections are external to Cendora.</p>
+      <p class="fine-print">This is a simplified component map, not a network trust boundary. Music provider requests and Internet Archive catalogue requests are external to Cendora.</p>
     </section>
 
     <section class="privacy-section page-width" id="privacy" aria-labelledby="privacy-title">
@@ -246,9 +236,9 @@
         <div class="section-label"><span class="section-line"></span> 06 / Privacy &amp; security</div>
         <h2>Your settings stay<br>in your browser.</h2>
         <p>Cendora uses Chrome's local extension storage for settings, provider configuration, playback state and queue metadata. It does not operate a Cendora account system or synchronize this information to a Cendora-owned server.</p>
-        <p>Search terms and playback requests are sent to the provider or gateway needed for the feature you use. Those services may receive ordinary connection information, such as your IP address, request time and user agent, under their own privacy policies.</p>
+        <p>Music search and playback requests are sent to Audius or Jamendo as needed. Osho catalogue metadata requests are sent to Internet Archive. These services may receive ordinary connection information, such as your IP address, request time and user agent, under their own privacy policies.</p>
         <p>This release does not include Cendora analytics, ad tracking or code that reads your browsing history or the contents of pages you visit.</p>
-        <div class="privacy-caveat"><span aria-hidden="true">i</span><span>Optional gateways require extra host access when configured. Review the gateway operator and permission prompt before connecting. Never put Apple private keys or partner operator credentials in the extension.</span></div>
+        <div class="privacy-caveat"><span aria-hidden="true">i</span><span>Osho mode retrieves catalogue metadata only. Cendora does not fetch or play Osho recordings; source links open Internet Archive in a separate tab. Internet Archive availability is not proof of ownership or permission.</span></div>
         <a class="text-link" href="../SECURITY.md">Read the security notes <span aria-hidden="true">↗</span></a>
         <a class="text-link privacy-policy-link" href="../privacy-policy.html">Read the privacy policy <span aria-hidden="true">↗</span></a>
       </div>
@@ -312,7 +302,7 @@
         <div class="faq-list">
           <details>
             <summary>Is Cendora a music hosting service?</summary>
-            <p>No. Cendora is a client application. It requests catalogue information and audio from the provider or configured gateway. It does not host or own the music recordings.</p>
+            <p>No. Cendora is a client application. It requests catalogue information and eligible audio from Audius and Jamendo. It does not host or own the music recordings. Osho mode only retrieves metadata and opens source links on Internet Archive.</p>
           </details>
           <details>
             <summary>Which music sources work out of the box?</summary>
@@ -322,14 +312,8 @@
             <summary>Can I use Jamendo without setting anything up?</summary>
             <p>No. You need your own Jamendo Client ID from its developer portal. Cendora stores the ID locally in your Chrome profile. Free Jamendo API use is restricted to non-commercial applications under its current API terms.</p>
           </details>
-          <details>
-            <summary>Does Apple Music work immediately?</summary>
-            <p>No. The repository includes a client adapter for a separately hosted compatible gateway, but the gateway and Apple developer configuration are not included. Full catalogue playback requires an eligible Apple Music subscription.</p>
-          </details>
-          <details>
-            <summary>Is the commercial catalogue enabled?</summary>
-            <p>No. The adapter is not a licence or a ready-to-use service. Use it only after written partner approval for the exact interactive playback model, territories, reporting and commercial terms, with a compatible secure gateway.</p>
-          </details>
+
+
           <details>
             <summary>Does Cendora work when the side panel is closed?</summary>
             <p>Audio playback is handled by a Chrome offscreen document, so playback can continue after the side panel closes. Provider availability and stream behavior remain subject to each service.</p>
