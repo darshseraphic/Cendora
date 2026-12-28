@@ -2,6 +2,13 @@
 
 All notable changes to the public Cendora project are recorded here.
 
+## [0.8.4] - 2026-12-28
+
+### Fixed
+
+- Configured the toolbar action to open Cendora in Chrome’s docked side panel instead of a floating popup.
+- Removed the fixed 400-pixel minimum width so the interface adapts to the resizable side-panel width.
+
 ## [0.8.3] - 2026-12-21
 
 ### Changed

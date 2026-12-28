@@ -53,7 +53,7 @@ Do not publish security vulnerabilities, exposed credentials, or exploitable det
 
 ## Code of conduct
 
-Be respectful, factual, and constructive. Do not post harassment, threats, spam, private information, pirated material, or credentials. Issues may be closed if they are abusive, unrelated, duplicative, or incompatible with the project's licence and scope.
+Participation in Cendora project spaces is governed by the [Code of Conduct](CODE_OF_CONDUCT.md). Please read it before opening an issue or joining a project discussion.
 
 ## Contact
 
